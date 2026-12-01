@@ -1,10 +1,10 @@
 export const PRINCIPIOS = [
-  { nombre: "Calidad", texto: "Cuidamos cada detalle para entregar prendas que cumplan con altos estándares." },
-  { nombre: "Compromiso", texto: "Asumimos cada proyecto con responsabilidad y dedicación." },
-  { nombre: "Cumplimiento", texto: "Respetamos los tiempos y acuerdos establecidos con nuestros clientes." },
-  { nombre: "Responsabilidad", texto: "Trabajamos con transparencia, seriedad y respeto." },
-  { nombre: "Innovación", texto: "Buscamos nuevas ideas y alternativas para responder a las necesidades de nuestros clientes." },
-  { nombre: "Trabajo en equipo", texto: "Creemos que la colaboración y el talento de nuestro equipo son fundamentales para lograr excelentes resultados." },
-  { nombre: "Servicio", texto: "Brindamos una atención cercana y personalizada durante todo el proceso." },
-  { nombre: "Pasión", texto: "Ponemos dedicación y amor en cada prenda que hacemos." },
+  { nombre: "Calidad", texto: "Cuidamos cada detalle." },
+  { nombre: "Compromiso", texto: "Dedicación en cada proyecto." },
+  { nombre: "Cumplimiento", texto: "Respetamos tiempos y acuerdos." },
+  { nombre: "Responsabilidad", texto: "Transparencia y respeto." },
+  { nombre: "Innovación", texto: "Buscamos nuevas ideas." },
+  { nombre: "Trabajo en equipo", texto: "Unimos talento y colaboración." },
+  { nombre: "Servicio", texto: "Atención cercana y personalizada." },
+  { nombre: "Pasión", texto: "Amor en cada prenda." },
 ];

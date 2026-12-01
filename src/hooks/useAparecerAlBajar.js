@@ -15,7 +15,6 @@ const SELECTORES = [
   ".tarjeta",
   ".galeria",
   ".formulario",
-  ".datos-contacto",
 ].join(", ");
 
 export function useAparecerAlBajar(ruta, activo = true) {

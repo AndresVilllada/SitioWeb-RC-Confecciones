@@ -13,7 +13,7 @@ export function enlaceWhatsApp(numero, texto) {
      • 1 x Camiseta deportiva (precio por definir)
 
      Total: por confirmar */
-export function mensajePedido(items, productos) {
+export function mensajePedido(items, productos, numero) {
   const lineas = [];
   let hayPrecioPendiente = false;
   let total = 0;
@@ -31,7 +31,7 @@ export function mensajePedido(items, productos) {
   });
 
   return (
-    "Hola RC Confecciones, quiero hacer este pedido:\n\n" +
+    "Hola RC Confecciones, quiero hacer este pedido" + (numero ? " (Pedido #" + numero + ")" : "") + ":\n\n" +
     lineas.join("\n") +
     "\n\nTotal: " + (hayPrecioPendiente ? "por confirmar" : formatearPesos(total)) +
     "\n\n¿Me confirman disponibilidad, tiempo de entrega y forma de pago? Gracias."
@@ -46,10 +46,9 @@ const TIPOS_CLIENTE = {
 };
 
 /* Texto de la solicitud de cotización (los datos del formulario).
-   Ya no es la vía principal (las cotizaciones se envían por correo desde el servidor):
-   solo se usa como respaldo cuando el servidor no responde. */
-export function mensajeCotizacion(datos) {
-  const lineas = ["Hola RC Confecciones, quiero solicitar una cotización:", ""];
+   "numero" es el que asigna el servidor al guardarla (si no hay servidor, no se pone). */
+export function mensajeCotizacion(datos, archivos = [], numero) {
+  const lineas = ["Hola RC Confecciones, quiero solicitar una cotización" + (numero ? " (Cotización #" + numero + ")" : "") + ":", ""];
   lineas.push("Nombre: " + datos.nombre);
   if (datos.organizacion) lineas.push("Empresa u organización: " + datos.organizacion);
   lineas.push("Correo: " + datos.correo);
@@ -61,6 +60,9 @@ export function mensajeCotizacion(datos) {
   lineas.push("¿Ya tiene diseño o logo?: " + (datos.diseno === "si" ? "Sí" : "No, necesita ayuda"));
   if (datos.mensaje) {
     lineas.push("", "Detalles: " + datos.mensaje);
+  }
+  if (archivos.length > 0) {
+    lineas.push("", "Archivos que enviaré por este chat: " + archivos.join(", "));
   }
   return lineas.join("\n");
 }

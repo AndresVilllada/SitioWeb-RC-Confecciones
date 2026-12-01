@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { Link } from "react-router-dom";
-import Carrusel from "../components/Carrusel";
+import CarruselInicio from "../components/CarruselInicio";
+import Justificado from "../components/Justificado";
 import { useDatos } from "../context/DatosContext";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 
@@ -9,6 +10,7 @@ const LEMA = "Calidad y estilo en cada prenda.";
 export default function Inicio() {
   useTituloPagina("");
   const { galeria } = useDatos();
+  const abajo = galeria.length > 0 ? "trabajos" : "que-necesitas";   // a dónde lleva la flecha de la portada
 
   return (
     <>
@@ -31,22 +33,22 @@ export default function Inicio() {
         </p>
         <div className="acciones">
           <Link to="/catalogo" className="boton">Ver catálogo</Link>
-          <Link to="/cotizaciones" className="boton boton-solido">Solicitar cotización</Link>
+          <Link to="/cotizaciones" className="boton">Solicitar cotización</Link>
         </div>
-        <a href="#que-necesitas" className="indicador-bajar" aria-label="Bajar a las opciones"
-           onClick={(e) => { e.preventDefault(); document.getElementById("que-necesitas")?.scrollIntoView({ behavior: "smooth" }); }}>
+        <a href={"#" + abajo} className="indicador-bajar" aria-label="Bajar"
+           onClick={(e) => { e.preventDefault(); document.getElementById(abajo)?.scrollIntoView({ behavior: "smooth" }); }}>
           <span aria-hidden="true"></span>
         </a>
       </section>
 
       {/* La galería solo aparece cuando ya hay fotos cargadas (desde el panel de administración) */}
       {galeria.length > 0 && (
-        <section className="seccion fondo-grafito">
+        <section className="seccion fondo-grafito" id="trabajos">
           <div className="contenedor">
             <h2 className="titulo-seccion">Nuestros trabajos</h2>
             <p className="subtitulo">Algunas de las prendas que hemos confeccionado.</p>
             <div className="galeria">
-              <Carrusel fotos={galeria} descripcion="Trabajos de RC Confecciones" />
+              <CarruselInicio fotos={galeria} descripcion="Trabajos de RC Confecciones" />
             </div>
           </div>
         </section>
@@ -58,17 +60,17 @@ export default function Inicio() {
           <div className="accesos">
             <article className="tarjeta">
               <h3>Conoce lo que hacemos</h3>
-              <p>Uniformes empresariales, deportivos y para restaurantes, con diseño a tu medida.</p>
+              <Justificado>Uniformes empresariales, deportivos y para restaurantes, con diseño a tu medida.</Justificado>
               <Link to="/catalogo" className="boton">Ver catálogo</Link>
             </article>
             <article className="tarjeta">
               <h3>Compra directa</h3>
-              <p>Elige las prendas, arma tu carrito y envía el pedido por WhatsApp.</p>
+              <Justificado>Elige las prendas, arma tu carrito y envía el pedido por WhatsApp.</Justificado>
               <Link to="/tienda" className="boton">Ir a la tienda</Link>
             </article>
             <article className="tarjeta">
               <h3>Pedidos para tu organización</h3>
-              <p>Cuéntanos tu proyecto y te respondemos con una propuesta a la medida.</p>
+              <Justificado>Cuéntanos tu proyecto y te respondemos con una propuesta a la medida.</Justificado>
               <Link to="/cotizaciones" className="boton">Solicitar cotización</Link>
             </article>
           </div>

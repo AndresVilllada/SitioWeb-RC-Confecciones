@@ -1,19 +1,14 @@
-import { useState } from "react";
 import { useDatos } from "../../context/DatosContext";
+import { useGuardar } from "./useGuardar";
 
 export default function EditorContacto() {
   const { contacto, guardarContacto } = useDatos();
-  const [aviso, setAviso] = useState(null);
+  const { ocupado, aviso, guardar: ejecutar } = useGuardar();
 
   function guardar(evento) {
     evento.preventDefault();
     const datos = Object.fromEntries(new FormData(evento.currentTarget).entries());
-    const guardado = guardarContacto(datos);
-    setAviso(
-      guardado
-        ? { texto: "Datos de contacto guardados. El botón «Pedir por WhatsApp» ya usa este número." }
-        : { texto: "No se pudo guardar en este navegador.", error: true }
-    );
+    ejecutar(() => guardarContacto(datos), "Datos de contacto guardados. El botón «Pedir por WhatsApp» ya usa este número.");
   }
 
   return (
@@ -30,7 +25,7 @@ export default function EditorContacto() {
               inputMode="numeric" pattern="57[0-9]{10}" placeholder="573001234567"
               title="Indicativo 57 y 10 dígitos, sin espacios ni signos. Ejemplo: 573001234567"
             />
-            <p className="ayuda-campo">Con el 57 al inicio y sin espacios. Es el número que recibe los pedidos de la tienda. Las cotizaciones llegan por correo.</p>
+            <p className="ayuda-campo">Con el 57 al inicio y sin espacios. Es el número que recibe los pedidos y cotizaciones.</p>
           </div>
 
           <div className="campo">
@@ -52,7 +47,7 @@ export default function EditorContacto() {
       </fieldset>
 
       <div className="barra-acciones">
-        <button type="submit" className="boton boton-solido">Guardar cambios</button>
+        <button type="submit" className="boton" disabled={ocupado}>{ocupado ? "Guardando…" : "Guardar cambios"}</button>
       </div>
 
       {aviso && <p className={"mensaje" + (aviso.error ? " error" : "")} role="status">{aviso.texto}</p>}

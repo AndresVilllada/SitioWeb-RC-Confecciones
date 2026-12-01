@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useDatos } from "../context/DatosContext";
 import { textoPrecio, formatearPesos } from "../utils/formato";
 import { enlaceWhatsApp, mensajePedido } from "../utils/whatsapp";
+import { api, pestanaReservada } from "../utils/api";
 
 // Elementos a los que se puede llegar con la tecla Tab
 const FOCALIZABLES = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -11,7 +12,7 @@ const FOCALIZABLES = 'a[href], button:not([disabled]), input:not([disabled]), se
    Se cierra con la X, la tecla Esc, "Seguir comprando" o haciendo clic en el fondo oscuro.
    Layout decide cuándo está abierto; aquí solo se dibuja y se cuida el teclado. */
 export default function PanelCarrito({ abierto, onCerrar, carrito }) {
-  const { productos, contacto } = useDatos();
+  const { productos, contacto, modo } = useDatos();
   const { items, total, hayPrecioPendiente, cambiar, quitar, vaciar } = carrito;
 
   const panel = useRef(null);
@@ -19,6 +20,7 @@ export default function PanelCarrito({ abierto, onCerrar, carrito }) {
 
   // Mensaje de confirmación o error: { texto, error } o null si no hay
   const [mensaje, setMensaje] = useState(null);
+  const [enviando, setEnviando] = useState(false);
 
   // Al abrir: el foco pasa al panel y se bloquea el desplazamiento de la página de atrás.
   // Al cerrar: todo vuelve a como estaba (el foco regresa al botón que lo abrió).
@@ -74,14 +76,40 @@ export default function PanelCarrito({ abierto, onCerrar, carrito }) {
   }, [abierto, onCerrar]);
 
   // El botón es un enlace a WhatsApp con el pedido ya escrito.
+  // Con servidor, primero se guarda el pedido en la base de datos y su número va en el mensaje.
   // Si el carrito está vacío, no se abre nada y se avisa.
-  function alPedir(evento) {
+  async function alPedir(evento) {
     if (items.length === 0) {
       evento.preventDefault();
       setMensaje({ texto: "Añade al menos una prenda antes de enviar el pedido.", error: true });
       return;
     }
-    setMensaje({ texto: "Se abrió WhatsApp con tu pedido. Envía el mensaje para que lo confirmemos contigo." });
+    if (modo !== "servidor") {
+      // Sin servidor: el enlace se abre solo (es un <a href>)
+      setMensaje({ texto: "Se abrió WhatsApp con tu pedido. Envía el mensaje para que lo confirmemos contigo." });
+      return;
+    }
+
+    evento.preventDefault();
+    if (enviando) return;
+    const pestana = pestanaReservada();   // se abre en el mismo clic para que el navegador no la bloquee
+    setEnviando(true);
+    const r = await api("/pedidos", { metodo: "POST", cuerpo: { items: items.map((i) => ({ id: i.id, cantidad: i.cantidad })) } });
+    setEnviando(false);
+
+    if (!r.ok && r.estado === 422) {
+      pestana.cerrar();
+      setMensaje({ texto: r.error + " Recarga la página para ver la tienda actualizada.", error: true });
+      return;
+    }
+    // Si el servidor no respondió, el pedido igual se envía por WhatsApp (sin número)
+    const numero = r.ok ? r.datos.id : null;
+    pestana.ir(enlaceWhatsApp(contacto.whatsapp, mensajePedido(items, productos, numero)));
+    setMensaje({
+      texto:
+        (numero ? "Pedido #" + numero + " registrado. " : "") +
+        "Se abrió WhatsApp con tu pedido. Envía el mensaje para que lo confirmemos contigo.",
+    });
   }
 
   function vaciarCarrito() {
@@ -154,13 +182,14 @@ export default function PanelCarrito({ abierto, onCerrar, carrito }) {
             </p>
 
             <a
-              className="boton boton-solido boton-whatsapp"
+              className="boton boton-whatsapp"
               href={enlaceWhatsApp(contacto.whatsapp, mensajePedido(items, productos))}
               target="_blank"
               rel="noopener noreferrer"
               onClick={alPedir}
+              aria-disabled={enviando || undefined}
             >
-              Pedir por WhatsApp
+              {enviando ? "Enviando pedido…" : "Pedir por WhatsApp"}
             </a>
 
             <div className="panel-enlaces">

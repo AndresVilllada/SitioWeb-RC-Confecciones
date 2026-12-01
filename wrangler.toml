@@ -15,6 +15,5 @@ ITERACIONES_CLAVE = "15000"
 binding = "DB"                      # así se llama la base dentro del código: env.DB
 database_name = "rc-confecciones"
 migrations_dir = "migrations"       # cambios de tablas: ver migrations/ y docs/BACKEND.md
-# En local este valor da igual. Antes de publicar, pega aquí el id real que entrega:
-#   npx wrangler d1 create rc-confecciones
-database_id = "00000000-0000-0000-0000-000000000000"
+# Id de la base real en Cloudflare (ya creada). En local este valor da igual.
+database_id = "fc3c5ab2-eb7c-461c-b3cf-ea848e383f57"

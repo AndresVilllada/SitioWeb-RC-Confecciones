@@ -2,7 +2,7 @@
 
 Este documento explica la **base del servidor**: qué hay, cómo correrlo, cómo está diseñada la base de datos, qué ofrece la API y qué falta para conectarlo con la página.
 
-**Estado:** el servidor y la base de datos funcionan en tu computador y tienen **126 pruebas automáticas que pasan**. Todavía **no está conectado a la página** (la página sigue guardando todo en el navegador) y **no se ha publicado** en Cloudflare.
+**Estado:** el servidor y la base de datos funcionan en tu computador, tienen **124 pruebas automáticas que pasan** y **ya están conectados a la página** (sección 8). Falta publicarlo en una cuenta real de Cloudflare: ver `docs/PUBLICAR_CLOUDFLARE.md`.
 
 ## 1. Tecnología elegida
 
@@ -23,7 +23,7 @@ Requisitos: Node.js 20 o superior. Desde la carpeta del proyecto:
 npm install                      # la primera vez
 cp .dev.vars.example .dev.vars   # secretos del servidor (en Windows: copia y renombra el archivo)
 npm run build                    # el servidor entrega la página desde dist/
-npm run api:crear-tablas         # aplica las migraciones (migrations/) a una base de datos local
+npm run api:crear-tablas         # crea las tablas en una base de datos local
 npm run api:sembrar              # carga los productos y servicios iniciales
 npm run api:dev                  # servidor en http://localhost:8788
 ```
@@ -31,7 +31,7 @@ npm run api:dev                  # servidor en http://localhost:8788
 En otra terminal, para probarlo:
 
 ```bash
-npm run api:probar               # 126 pruebas automáticas (con el servidor encendido)
+npm run api:probar               # 124 pruebas automáticas (con el servidor encendido)
 ```
 
 Para trabajar la página y el servidor a la vez: `npm run api:dev` en una terminal y `npm run dev` en otra. La página (puerto 5173) reenvía las llamadas `/api` al servidor (puerto 8788).
@@ -40,19 +40,7 @@ La base de datos local vive en la carpeta `.wrangler/` (no se sube a GitHub). Pa
 
 ## 3. Base de datos
 
-Las tablas se crean con **migraciones**: archivos numerados en `migrations/` que se aplican en orden y una sola vez (D1 apunta en la tabla `d1_migrations` cuáles ya corrieron). Datos iniciales: `db/seed.sql` (se genera con `npm run api:sembrar` a partir de `src/data/`, y **no borra nada** si se repite).
-
-### Migraciones (cómo cambiar las tablas)
-
-| Archivo | Qué hace |
-|---|---|
-| `migrations/0001_inicial.sql` | Todas las tablas |
-| `migrations/0002_version_y_consentimiento.sql` | Tabla `contenido_version` y columna `cotizaciones.acepto_datos_en` |
-| `migrations/0003_correo_enviado.sql` | Columna `cotizaciones.correo_enviado` (si el aviso por correo salió) |
-
-- **Nunca se edita una migración ya aplicada** (en tu computador o en la base real). Para cambiar algo: `npm run api:nueva-migracion -- nombre_del_cambio` crea el siguiente archivo (`0003_...`) y ahí se escribe el `ALTER TABLE` / `CREATE TABLE`.
-- Local: `npm run api:crear-tablas`. Base real: `npm run nube:tablas`. Las dos solo aplican las que faltan.
-- SQLite/D1 no puede modificar un `CHECK` existente: cambiarlo exige crear una tabla nueva, copiar y renombrar (por eso conviene pensar bien los valores antes de publicar).
+Tablas: archivos numerados en `migrations/` (0001, 0002, 0003). Datos iniciales: `db/seed.sql` (se genera con `npm run api:sembrar` a partir de `src/data/`, y **no borra nada** si se repite).
 
 ### Tablas
 
@@ -66,8 +54,7 @@ Las tablas se crean con **migraciones**: archivos numerados en `migrations/` que
 | `producto_fotos`, `servicio_fotos`, `galeria` | Lista ordenada de fotos de cada cosa | Cada ruta es `imagenes/...` (archivo del sitio) o `/api/fotos/<id>` (subida desde el panel) |
 | `fotos` | Imágenes subidas desde el panel | Texto en base64; el `id` es el hash de la imagen (no se duplican) |
 | `contacto` | WhatsApp, Instagram, correo, ubicación | Una sola fila (`id = 1`) |
-| `contenido_version` | Número de versión del contenido del panel | Una sola fila; sube en 1 con cada guardado (ver «Ediciones simultáneas») |
-| `cotizaciones` | Lo que envían los clientes | `estado`: nueva, contactada, cerrada, descartada. `acepto_datos_en` = momento en que aceptó el tratamiento de datos (vacío solo en filas anteriores a la migración 0002). `correo_enviado` = 1 si el aviso por correo a la empresa salió |
+| `cotizaciones` | Lo que envían los clientes | `estado`: nueva, contactada, cerrada, descartada |
 | `pedidos` y `pedido_items` | Pedidos de la tienda | Cada ítem guarda **nombre y precio del momento**; si el producto se borra o cambia, el pedido histórico no se altera |
 
 ### Relaciones
@@ -93,9 +80,9 @@ Todas las respuestas son JSON. Los errores traen `{ "error": "mensaje en españo
 | Método y ruta | Qué hace | Respuestas |
 |---|---|---|
 | `GET /api/salud` | Comprueba servidor y base de datos | 200 |
-| `GET /api/datos` | Productos, servicios, galería y contacto, **en el mismo formato que hoy usa la página**. La cabecera `ETag` trae la **versión** del contenido | 200 |
+| `GET /api/datos` | Productos, servicios, galería y contacto, **en el mismo formato que hoy usa la página** | 200 |
 | `GET /api/fotos/:id` | Foto subida desde el panel | 200 imagen · 404 |
-| `POST /api/cotizaciones` | Guarda una cotización. Cuerpo: `nombre, organizacion, correo, telefono, tipoCliente, prenda, cantidad, fecha, diseno, mensaje, acepto` | 201 `{id, correoEnviado}` · 422 · 429 (más de 10 por hora por IP) |
+| `POST /api/cotizaciones` | Guarda una cotización. Cuerpo: `nombre, organizacion, correo, telefono, tipoCliente, prenda, cantidad, fecha, diseno, mensaje, acepto` | 201 `{id}` · 422 · 429 (más de 10 por hora por IP) |
 | `POST /api/pedidos` | Guarda un pedido. Cuerpo: `{ items: [{ id, cantidad }] }`. Devuelve `{ id, total, items }` con precios del servidor | 201 · 422 · 429 (más de 20 por hora por IP) |
 
 ### Cuenta de administrador
@@ -111,41 +98,11 @@ Todas las respuestas son JSON. Los errores traen `{ "error": "mensaje en españo
 
 | Método y ruta | Qué hace |
 |---|---|
-| `PUT /api/admin/datos` | Guarda productos, servicios, galería y contacto (reemplaza todo, como «Guardar cambios»). Las fotos pueden venir como ruta o como imagen `data:image/...;base64,...`: el servidor las guarda y devuelve su ruta `/api/fotos/<id>`. Máximo 20 fotos **nuevas** por guardado. **Exige la cabecera `If-Match`** con la versión que se leyó en `GET /api/datos` (p. ej. `If-Match: "7"`). Respuestas: 200 (devuelve el contenido y el `ETag` nuevo) · 412 si otra persona guardó antes (hay que recargar) · 428 si falta `If-Match` · 413 si la petición pasa de 3 MB |
-| `GET /api/admin/cotizaciones?estado=&pagina=` | Lista de cotizaciones (50 por página, las más nuevas primero), con `aceptoDatos` y `correoEnviado` |
+| `PUT /api/admin/datos` | Guarda productos, servicios, galería y contacto (reemplaza todo, como «Guardar cambios»). Las fotos pueden venir como ruta o como imagen `data:image/...;base64,...`: el servidor las guarda y devuelve su ruta `/api/fotos/<id>`. Máximo 20 fotos **nuevas** por guardado |
+| `GET /api/admin/cotizaciones?estado=&pagina=` | Lista de cotizaciones (50 por página, las más nuevas primero) |
 | `PATCH /api/admin/cotizaciones/:id` | Cambia el estado. Cuerpo: `{ "estado": "contactada" }` |
 | `GET /api/admin/pedidos?estado=&pagina=` | Lista de pedidos con sus prendas |
 | `PATCH /api/admin/pedidos/:id` | Cambia el estado: nuevo, confirmado, entregado, cancelado |
-
-### Ediciones simultáneas (versión del contenido)
-
-El panel guarda **todo** de una vez, así que sin control, si dos administradores editan a la vez, el que guarda último borraría en silencio los cambios del otro. Para evitarlo:
-
-1. Al cargar, la página lee la versión en la cabecera `ETag` de `GET /api/datos`.
-2. Al guardar, la devuelve en `If-Match`.
-3. El servidor guarda **solo si esa versión sigue siendo la actual** y la sube en 1. Si no, responde 412 y no cambia nada; la página debe avisar «Otra persona guardó cambios, recarga» y volver a cargar.
-
-La comprobación final es atómica: va dentro del mismo lote (transacción) que el guardado (`guardarContenido` en `servidor/datos.js`), así que dos guardados simultáneos con la misma versión nunca se mezclan: uno gana y el otro recibe 412 (hay una prueba que los lanza a la vez).
-
-### Fotos: tamaño máximo
-Cada foto puede pesar hasta ~1 MB y la **petición completa** hasta 3 MB (el base64 aumenta el tamaño ~33 %). Cuatro fotos de 800 KB en un solo guardado ya fallan con 413. Por eso, **al conectar la página, las fotos se deben reducir en el navegador** (por ejemplo a ~1200 px de ancho en WebP) antes de enviarlas.
-
-### Correo de las cotizaciones
-
-Las **cotizaciones se guardan siempre** en la base de datos y **además se avisa por correo** a la empresa; los **pedidos del carrito siguen yendo por WhatsApp** (no mandan correo). Si el correo falla, la cotización no se pierde: queda en el panel con `correoEnviado: false` (`GET /api/admin/cotizaciones`). `POST /api/cotizaciones` responde `201 { id, correoEnviado }`.
-
-- **Proveedor:** [Resend](https://resend.com), plan gratis: 3.000 correos al mes y 100 al día (cifras de su documentación; confirmar en resend.com/pricing).
-- **Limitación importante:** con el remitente de pruebas `onboarding@resend.dev`, Resend **solo entrega al correo con el que se registró la cuenta**. Por eso **la cuenta de Resend debe crearse con el correo de la empresa** (el mismo que va en `CORREO_EMPRESA`). Para enviar a otros correos o usar un remitente propio hace falta un dominio verificado en Resend.
-- **Cómo funciona:** el correo llega a la empresa con el asunto `Nueva cotización #N: prenda xCantidad (nombre)` y todos los datos; el campo *Reply-To* es el correo del cliente, así que **al pulsar «Responder» la respuesta va al cliente**. El texto escrito por el cliente se escapa en el HTML y no puede alterar el asunto.
-- **Si Resend tarda más de 5 s o rechaza el envío,** se registra el error en los registros de Cloudflare (sin mostrar la clave) y se responde igual 201.
-- **Límite de abuso:** 10 cotizaciones por hora por IP (ya existía). Un ataque coordinado podría agotar los 100 correos diarios; las cotizaciones seguirían guardándose en el panel.
-
-**Configuración real** (después de crear la base y el proyecto en Cloudflare):
-1. Crear cuenta en resend.com **con el correo de la empresa** y crear una *API key* con permiso de envío.
-2. `npm run nube:correo-clave` (pega la clave de Resend) y `npm run nube:correo-destino` (escribe el correo de la empresa). Son secretos: no van en el código ni en GitHub.
-3. Probar enviando una cotización desde el sitio publicado y mirando la bandeja (y spam) de la empresa.
-
-**En tu computador no se envían correos reales:** `.dev.vars.example` trae `RESEND_API_KEY`, `CORREO_EMPRESA` y `URL_API_CORREO` apuntando a un servidor falso que levantan las pruebas (puerto 8790). Si tu `.dev.vars` es anterior a este cambio, copia esas 3 líneas y reinicia `npm run api:dev`. `URL_API_CORREO` solo se acepta si apunta a `localhost`; en producción no se configura.
 
 ## 5. Seguridad
 
@@ -209,24 +166,39 @@ Una sola vez:
 5. `npm run nube:crear-proyecto`: crea el proyecto de Pages (rama de producción `main`).
 6. `npm run nube:codigo`: pide el código de invitación (elige uno propio y largo) y lo guarda como secreto.
 
+Opcional: `npm run nube:correo` guarda la clave de Resend para recibir un correo por cada cotización (ver «Aviso por correo» abajo).
+
+(Guía paso a paso, con qué hacer si algo falla: `docs/PUBLICAR_CLOUDFLARE.md`.)
+
+### Aviso por correo de cotizaciones (Resend)
+
+`servidor/correo.js`. Después de guardar una cotización, `POST /api/cotizaciones` responde de inmediato y el correo se envía **en segundo plano** (`waitUntil`): si Resend falla o tarda, la cotización ya quedó guardada y el visitante no lo nota; el fallo solo se anota en los registros de Cloudflare.
+
+| Secreto | Para qué | Si falta |
+|---|---|---|
+| `RESEND_API_KEY` (`npm run nube:correo`) | Clave de Resend | No se envía ningún correo |
+| `CORREO_AVISOS` (`npm run nube:correo-destino`) | Destinatario(s), separados por coma | Se usa el correo de **Contacto** del panel |
+| `CORREO_REMITENTE` (`npm run nube:correo-remitente`) | Remitente, de un dominio verificado en Resend | `RC Confecciones <onboarding@resend.dev>` (solo entrega al correo dueño de la cuenta de Resend) |
+
+El correo lleva `reply_to` con el correo del cliente, los datos escapados (no se puede inyectar HTML) y una `Idempotency-Key` por número de cotización. Pruebas sin servidor ni internet: `npm run correo:probar`.
+
 Cada vez que quieras publicar cambios: `npm run nube:publicar`. Te da una dirección tipo `https://rc-confecciones.pages.dev`; ábrela, crea la cuenta de administrador con tu código y prueba.
 
 Comprobación previa sin subir nada: `npm run nube:verificar` (compila la página y la API).
 
-## 8. Siguiente paso: conectar la página
+## 8. Cómo está conectada la página
 
-La página sigue guardando todo en el navegador. El plan para conectarla (aún sin hacer):
-
-1. **`DatosContext`**: en vez de leer `localStorage`, pedir `GET /api/datos` al cargar; al guardar desde el panel, enviar `PUT /api/admin/datos` con la versión en `If-Match` (y manejar el 412). El formato ya es el mismo, así que las páginas no cambian.
-2. **`AdminContext`**: reemplazar el registro/login del navegador por `/api/auth/*`. El código de invitación sale de `src/config.js`.
-3. **Cotizaciones** (ya hecho en la página): `POST /api/cotizaciones`; el servidor avisa por correo. **Pedido por WhatsApp** (pendiente): primero `POST /api/pedidos` y con el número devuelto se arma el mensaje de WhatsApp (por ejemplo «Pedido #123»).
-4. **Mantener la versión de demostración** (doble clic, sin servidor): si `/api` no responde, la página puede seguir usando el navegador como hoy.
+- **`src/utils/api.js`**: una sola función `api()` para llamar al servidor (JSON, tiempo máximo, mensajes de error en español). También decide el modo: la versión de doble clic (`dist-demo/`, o abierta como `file://`) **nunca** llama al servidor.
+- **`DatosContext`**: al abrir la página pide `GET /api/datos`; mientras llega muestra la última copia conocida (guardada en el navegador) para que no «salte». Al guardar desde el panel envía todo con `PUT /api/admin/datos` y usa lo que devuelve el servidor (las fotos nuevas vuelven como `/api/fotos/<id>`).
+  - Si el servidor no responde: en `npm run dev` pasa al modo navegador (como el prototipo); en la página publicada muestra los últimos datos conocidos y el panel avisa que no hay conexión.
+- **`AdminContext`**: registro, inicio y cierre de sesión con `/api/auth/*`; al abrir el panel pregunta `GET /api/auth/yo`. Si el servidor responde 401 al guardar (sesión vencida), vuelve a la pantalla de acceso.
+- **Cotizaciones y carrito**: primero `POST /api/cotizaciones` o `POST /api/pedidos`, y con el número devuelto se arma el mensaje de WhatsApp («Cotización #8», «Pedido #12»). La pestaña de WhatsApp se abre en el mismo clic (si se abriera después de esperar al servidor, el navegador la bloquearía). Si el servidor responde 422 se muestra el error y no se abre WhatsApp; si no responde, igual se abre WhatsApp sin número.
+- **Panel → Cotizaciones y Pedidos** (`pages/admin/Solicitudes.jsx`): `GET /api/admin/cotizaciones|pedidos` con filtro por estado y «Ver más» (50 por página), y `PATCH` para cambiar el estado.
 
 ## 9. Mapa de archivos
 
 ```
-migrations/             0001_inicial.sql · 0002_version_y_consentimiento.sql · 0003_correo_enviado.sql
-servidor/correo.js       aviso por correo de las cotizaciones (Resend)
+migrations/               tablas (archivos numerados, se aplican en orden)
 db/seed.sql              datos iniciales (generado)
 scripts/generar-seed.mjs genera seed.sql desde src/data/
 functions/api/[[ruta]].js  punto de entrada de la API en Cloudflare
@@ -236,7 +208,8 @@ servidor/datos.js        leer/guardar contenido y fotos
 servidor/sesion.js       sesiones y límites de intentos
 servidor/seguridad.js    cifrado de contraseñas, tokens, cookies
 servidor/validar.js      validación de todo lo que llega
-pruebas/api.test.mjs     126 pruebas automáticas
+pruebas/api.test.mjs     124 pruebas automáticas (esperan una base recién creada)
+src/utils/api.js         la página llama al servidor desde aquí
 wrangler.toml            configuración de Cloudflare y de la base de datos
 .dev.vars.example        modelo de los secretos (copiar como .dev.vars; ese archivo NO se sube)
 ```

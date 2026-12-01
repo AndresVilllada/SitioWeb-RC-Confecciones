@@ -38,16 +38,16 @@ Porque la tienda, el carrito, el panel de administración y los carruseles tiene
 Decisión del equipo: un carrito con pagos en línea cuesta (pasarela y servidor) y la empresa ya atiende por WhatsApp. El pedido llega completo y se confirma con el cliente. Una pasarela se puede agregar en una siguiente etapa.
 
 **¿Es seguro el login de administrador?**
-Es un **prototipo**: las contraseñas se guardan con sal y hash, y para crear cuenta hace falta un código de invitación. Pero todo vive en el navegador. Un sistema real necesita servidor y base de datos, y es el siguiente paso.
+En la versión publicada, sí: las cuentas están en el servidor, la contraseña se guarda cifrada (PBKDF2 con sal), la sesión es una cookie que JavaScript no puede leer, el código de invitación lo revisa el servidor (no está en la página) y hay límite de intentos fallidos. En la versión de doble clic (sin servidor) todo vive en el navegador y es solo para presentar.
 
 **Si el administrador cambia un precio, ¿lo ven los clientes?**
-Todavía no: se guarda en ese navegador. Para que todos lo vean hace falta el servidor (siguiente etapa). Mientras tanto, los datos definitivos se ponen en `src/data/` y se publica de nuevo.
+Sí, en la página publicada: se guarda en la base de datos (Cloudflare D1) y todos lo ven al instante. En la versión de doble clic, solo en ese navegador.
 
 **¿Cómo se sube a internet?**
-`npm run build` crea la carpeta `dist/` y se sube a un hosting estático (Netlify o GitHub Pages).
+En Cloudflare, plan gratuito: la página, la API y la base de datos van juntas. Una vez configurado, `npm run nube:publicar` (guía en `docs/PUBLICAR_CLOUDFLARE.md`).
 
 **¿Y la base de datos?**
-Es la siguiente etapa. El documento pide tres entregables (requisitos, propuesta y prototipo funcional) y lo de mañana son avances del prototipo. Hoy los datos se guardan en el navegador; el plan es un servidor con MySQL que guarde las cuentas de administrador, los productos, las cotizaciones y los pedidos.
+Cloudflare D1, que es SQLite (SQL). Tablas: administradores, sesiones, productos, servicios, fotos, galería, contacto, cotizaciones, pedidos y los ítems de cada pedido (`db/schema.sql`). Las cotizaciones y los pedidos se guardan con número y el administrador los ve y los atiende desde el panel.
 
 **¿Por qué el carrito es un panel y no una página?**
 Para no sacar al cliente de lo que está viendo: añade una prenda y ve el carrito encima, sigue comprando y lo puede abrir desde cualquier página. Es lo que hacen las tiendas en línea.
@@ -56,7 +56,7 @@ Para no sacar al cliente de lo que está viendo: añade una prenda y ve el carri
 Sí: el diseño se adapta, el menú se compacta, las fotos se deslizan con el dedo y el carrito ocupa toda la pantalla con el botón de pedir siempre a la vista. Se puede mostrar con `F12` y el modo celular del navegador.
 
 **¿Qué falta?**
-Precios y contacto reales (se cargan desde el panel), más productos con sus fotos, y el servidor con base de datos.
+Precios y contacto reales (se cargan desde el panel), más productos con sus fotos, y para más adelante: recuperar la contraseña por correo y avisos por correo cuando llega una cotización.
 
 ## Si algo falla durante la demo
 

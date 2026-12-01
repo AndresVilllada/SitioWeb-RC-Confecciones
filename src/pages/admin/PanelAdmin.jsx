@@ -5,8 +5,12 @@ import EditorLista from "./EditorLista";
 import EditorGaleria from "./EditorGaleria";
 import EditorContacto from "./EditorContacto";
 import CopiaSeguridad from "./CopiaSeguridad";
+import Solicitudes from "./Solicitudes";
 
+// Cotizaciones y Pedidos solo existen con servidor (sin él, llegan únicamente por WhatsApp)
 const PESTANAS = [
+  { id: "cotizaciones", texto: "Cotizaciones", soloServidor: true },
+  { id: "pedidos", texto: "Pedidos", soloServidor: true },
   { id: "productos", texto: "Productos" },
   { id: "catalogo", texto: "Catálogo" },
   { id: "galeria", texto: "Galería" },
@@ -29,18 +33,25 @@ const CAMPOS_SERVICIO = [
 export default function PanelAdmin() {
   const { sesion, salir } = useAdmin();
   const datos = useDatos();
-  const [pestana, setPestana] = useState("productos");
+  const conServidor = datos.modo === "servidor";
+  const pestanas = PESTANAS.filter((p) => conServidor || !p.soloServidor);
+  const [pestana, setPestana] = useState(pestanas[0].id);
 
   return (
     <>
       <h1 className="titulo-seccion">Panel de administración</h1>
       <div className="panel-saludo">
-        <p>Hola, <strong>{sesion.nombre}</strong>. Los cambios que guardes se ven de inmediato en la página.</p>
+        <p>
+          Hola, <strong>{sesion.nombre}</strong>.{" "}
+          {conServidor
+            ? "Los cambios que guardes se ven de inmediato en la página, para todos los visitantes."
+            : "Versión sin servidor: los cambios se guardan solo en este navegador."}
+        </p>
         <button type="button" className="boton" onClick={salir}>Cerrar sesión</button>
       </div>
 
       <div className="pestanas" role="tablist" aria-label="Secciones del panel">
-        {PESTANAS.map((p) => (
+        {pestanas.map((p) => (
           <button
             key={p.id} type="button" role="tab" className="pestana"
             aria-selected={pestana === p.id} onClick={() => setPestana(p.id)}
@@ -51,6 +62,9 @@ export default function PanelAdmin() {
       </div>
 
       <div role="tabpanel">
+        {pestana === "cotizaciones" && <Solicitudes key="cotizaciones" tipo="cotizaciones" />}
+        {pestana === "pedidos" && <Solicitudes key="pedidos" tipo="pedidos" />}
+
         {pestana === "productos" && (
           <EditorLista
             titulo="Productos de la tienda"

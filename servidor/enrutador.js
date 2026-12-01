@@ -30,7 +30,8 @@ function verificarOrigen(request, url) {
   if (!validos.includes(host)) throw new ErrorHttp(403, "Origen no permitido.");
 }
 
-export async function manejar({ request, env }) {
+export async function manejar(contexto) {
+  const { request, env } = contexto;
   const url = new URL(request.url);
   const ruta = url.pathname.replace(/^\/api/, "").replace(/\/+$/, "") || "/";
   try {
@@ -50,7 +51,9 @@ export async function manejar({ request, env }) {
 
     const m = elegida.regex.exec(ruta);
     const params = Object.fromEntries(elegida.nombres.map((n, i) => [n, decodeURIComponent(m[i + 1])]));
-    return await elegida.fn({ request, env, url, params, admin, ip: ipDe(request), https: url.protocol === "https:" });
+    // "enSegundoPlano": tareas que siguen después de responder (p. ej. el aviso por correo).
+    const enSegundoPlano = (promesa) => (typeof contexto.waitUntil === "function" ? contexto.waitUntil(promesa) : promesa);
+    return await elegida.fn({ request, env, url, params, admin, ip: ipDe(request), https: url.protocol === "https:", enSegundoPlano });
   } catch (e) {
     if (e instanceof ErrorHttp) {
       return json(e.campos ? { error: e.message, campos: e.campos } : { error: e.message }, e.estado);

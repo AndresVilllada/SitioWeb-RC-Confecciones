@@ -37,4 +37,6 @@ INSERT OR IGNORE INTO servicio_fotos (servicio_id, orden, ruta) VALUES ('prendas
 INSERT OR IGNORE INTO servicio_fotos (servicio_id, orden, ruta) VALUES ('prendas-eventos', 4, 'imagenes/eventos/foto5.jpeg');
 INSERT OR IGNORE INTO servicio_fotos (servicio_id, orden, ruta) VALUES ('prendas-eventos', 5, 'imagenes/eventos/foto6.jpeg');
 
+INSERT INTO galeria (orden, ruta) SELECT key, value FROM json_each('["imagenes/galeria/uniforme-futbol-rojo.jpeg","imagenes/galeria/chaqueta-universitaria-negra.jpeg","imagenes/galeria/uniforme-baloncesto.jpeg","imagenes/galeria/chaleco-empresarial.jpeg","imagenes/galeria/chaqueta-deportes.jpeg","imagenes/galeria/chaqueta-azul.jpeg","imagenes/galeria/uniforme-futbol-azul.jpeg","imagenes/galeria/buzo-rojo.jpeg","imagenes/galeria/chaqueta-ciudad.jpeg","imagenes/galeria/chaqueta-vino.jpeg"]') WHERE NOT EXISTS (SELECT 1 FROM galeria);
+
 INSERT OR IGNORE INTO contacto (id, whatsapp, instagram, correo, ubicacion) VALUES (1, '', 'rcconfeccionescolombia', '', '');

@@ -6,7 +6,6 @@ const ENLACES = [
   { a: "/catalogo", texto: "Catálogo" },
   { a: "/tienda", texto: "Tienda" },
   { a: "/cotizaciones", texto: "Cotizaciones" },
-  { a: "/contacto", texto: "Contacto" },
 ];
 
 export default function Encabezado({ unidades, panelAbierto, onAbrirCarrito }) {

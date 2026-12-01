@@ -8,7 +8,6 @@ import Nosotros from "./pages/Nosotros";
 import Catalogo from "./pages/Catalogo";
 import Tienda from "./pages/Tienda";
 import Cotizaciones from "./pages/Cotizaciones";
-import Contacto from "./pages/Contacto";
 import Admin from "./pages/admin/Admin";
 import NoEncontrada from "./pages/NoEncontrada";
 
@@ -26,7 +25,6 @@ export default function App() {
               <Route path="catalogo" element={<Catalogo />} />
               <Route path="tienda" element={<Tienda />} />
               <Route path="cotizaciones" element={<Cotizaciones />} />
-              <Route path="contacto" element={<Contacto />} />
               <Route path="*" element={<NoEncontrada />} />
             </Route>
             {/* El acceso y el panel del administrador son una página aparte, sin el menú ni el pie del sitio */}

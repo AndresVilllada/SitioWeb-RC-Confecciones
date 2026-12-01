@@ -5,8 +5,12 @@ CODIGO_INVITACION=RC-ADMIN-2026
 # (En producción se configura en wrangler.toml: 15000 para el plan gratuito. Aquí solo si quieres probar otro valor.)
 # ITERACIONES_CLAVE=15000
 
-# --- Correo de las cotizaciones (en tu computador NO se envían correos reales: las pruebas usan un servidor falso) ---
-# Estas 3 líneas hacen que "npm run api:probar" funcione. Para el correo REAL, ver docs/BACKEND.md (sección Correo).
+# --- Aviso por correo de cada cotización (Resend) ---
+# En tu computador NO se envían correos reales: estas 3 líneas apuntan a un servidor FALSO que levantan las
+# pruebas (npm run api:probar, puerto 8790). Sin ellas, las pruebas del correo fallan con un mensaje claro.
+# El correo REAL se configura como secretos de Cloudflare (docs/PUBLICAR_CLOUDFLARE.md), nunca en este archivo.
 RESEND_API_KEY=clave-de-prueba
-CORREO_EMPRESA=empresa@ejemplo.com
+CORREO_AVISOS=empresa@ejemplo.com
 URL_API_CORREO=http://127.0.0.1:8790/emails
+# (Opcional) quién lo envía; si falta: RC Confecciones <onboarding@resend.dev>
+# CORREO_REMITENTE=RC Confecciones <avisos@tu-dominio.com>

@@ -2,8 +2,8 @@
 import { ErrorHttp, cabecerasBase, json, leerJson } from "../util.js";
 import { leerContenido, leerFoto, leerVersion } from "../datos.js";
 import { contarIntentos, registrarIntento } from "../sesion.js";
-import { enviarCotizacionPorCorreo } from "../correo.js";
 import { validarCotizacion, validarPedido } from "../validar.js";
+import { avisarCotizacion } from "../correo.js";
 
 const UNA_HORA = 3600;
 
@@ -50,7 +50,7 @@ export const rutasPublicas = [
   // Solicitud de cotización
   {
     metodo: "POST", patron: "/cotizaciones",
-    async fn({ request, env, ip }) {
+    async fn({ request, env, ip, enSegundoPlano }) {
       const c = validarCotizacion(await leerJson(request));
       if ((await contarIntentos(env, "cotizacion-ip", ip, UNA_HORA)) >= 10) {
         throw new ErrorHttp(429, "Enviaste muchas solicitudes seguidas. Intenta de nuevo en un rato.");
@@ -60,11 +60,14 @@ export const rutasPublicas = [
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, datetime('now')) RETURNING id`
       ).bind(c.nombre, c.organizacion, c.correo, c.telefono, c.tipoCliente, c.prenda, c.cantidad, c.fecha, c.diseno, c.mensaje).first();
       await registrarIntento(env, "cotizacion-ip", ip);
-      // La cotización ya está guardada. Ahora se avisa por correo a la empresa; si el correo falla, no se pierde nada:
-      // queda en el panel con correoEnviado = false.
-      const correoEnviado = await enviarCotizacionPorCorreo(env, c, r.id);
-      if (correoEnviado) await env.DB.prepare("UPDATE cotizaciones SET correo_enviado = 1 WHERE id = ?1").bind(r.id).run();
-      return json({ id: r.id, correoEnviado }, 201);
+      // Aviso por correo (Resend). Va después de responder y nunca hace fallar la cotización.
+      // Si el correo sale, se marca en la base (correo_enviado = 1); si no, en el panel se ve que hay que revisarla a mano.
+      enSegundoPlano(
+        avisarCotizacion(env, r.id, c)
+          .then((aviso) => aviso.enviado && env.DB.prepare("UPDATE cotizaciones SET correo_enviado = 1 WHERE id = ?1").bind(r.id).run())
+          .catch((e) => console.error(`No se pudo marcar el aviso de la cotización #${r.id}:`, e?.message || e))
+      );
+      return json({ id: r.id }, 201);
     },
   },
 

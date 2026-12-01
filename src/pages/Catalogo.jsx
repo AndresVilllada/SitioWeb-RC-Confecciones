@@ -1,4 +1,5 @@
 import Carrusel from "../components/Carrusel";
+import Justificado from "../components/Justificado";
 import { useDatos } from "../context/DatosContext";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 
@@ -21,7 +22,7 @@ export default function Catalogo() {
             <article key={servicio.id} className="tarjeta servicio">
               <Carrusel fotos={servicio.fotos} descripcion={servicio.titulo} />
               <h2>{servicio.titulo}</h2>
-              <p>{servicio.texto}</p>
+              <Justificado>{servicio.texto}</Justificado>
             </article>
           ))}
         </div>

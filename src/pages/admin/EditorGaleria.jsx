@@ -1,22 +1,18 @@
 import { useState } from "react";
 import { MAX_FOTOS_GALERIA, useDatos } from "../../context/DatosContext";
 import EditorFotos from "./EditorFotos";
+import { useGuardar } from "./useGuardar";
 
 /* Fotos de «Nuestros trabajos» (carrusel de la página de inicio) */
 export default function EditorGaleria() {
   const { galeria, guardarGaleria } = useDatos();
   const [borrador, setBorrador] = useState(galeria);
-  const [aviso, setAviso] = useState(null);
+  const { ocupado, aviso, setAviso, guardar: ejecutar } = useGuardar();
 
-  function guardar(evento) {
+  async function guardar(evento) {
     evento.preventDefault();
-    const guardadas = guardarGaleria(borrador);
-    if (guardadas) {
-      setBorrador(guardadas);
-      setAviso({ texto: "Cambios guardados. La galería ya se ve en la página de inicio." });
-    } else {
-      setAviso({ texto: "No se pudo guardar: el navegador no tiene más espacio. Prueba con menos fotos.", error: true });
-    }
+    const r = await ejecutar(() => guardarGaleria(borrador), "Cambios guardados. La galería ya se ve en la página de inicio.");
+    if (r.ok) setBorrador(r.valor);
   }
 
   return (
@@ -32,7 +28,7 @@ export default function EditorGaleria() {
       </fieldset>
 
       <div className="barra-acciones">
-        <button type="submit" className="boton boton-solido">Guardar cambios</button>
+        <button type="submit" className="boton" disabled={ocupado}>{ocupado ? "Guardando…" : "Guardar cambios"}</button>
         <button type="button" className="boton" onClick={() => { setBorrador(galeria); setAviso(null); }}>Descartar cambios</button>
       </div>
 

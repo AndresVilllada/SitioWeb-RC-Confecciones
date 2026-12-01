@@ -1,11 +1,12 @@
 import { useState } from "react";
 import EditorFotos from "./EditorFotos";
+import { useGuardar } from "./useGuardar";
 
 /* Editor genérico para una lista (productos o servicios del catálogo).
    Se trabaja sobre un "borrador": nada cambia en la página hasta que se pulsa "Guardar cambios". */
 export default function EditorLista({ titulo, items, campos, nombreDe, crearNuevo, etiquetaNuevo, onGuardar }) {
   const [borrador, setBorrador] = useState(items);
-  const [aviso, setAviso] = useState(null);   // { texto, error } o null
+  const { ocupado, aviso, setAviso, guardar: ejecutar } = useGuardar();
 
   function cambiar(indice, cambios) {
     setBorrador((lista) => lista.map((it, i) => (i === indice ? { ...it, ...cambios } : it)));
@@ -35,18 +36,11 @@ export default function EditorLista({ titulo, items, campos, nombreDe, crearNuev
     setAviso(null);
   }
 
-  function guardar(evento) {
+  async function guardar(evento) {
     evento.preventDefault();
-    const guardados = onGuardar(borrador);   // devuelve la lista ya limpia, o null si no hubo espacio
-    if (guardados) {
-      setBorrador(guardados);
-      setAviso({ texto: "Cambios guardados. Ya se ven en la página." });
-    } else {
-      setAviso({
-        texto: "No se pudo guardar: el navegador no tiene más espacio. Prueba con menos fotos.",
-        error: true,
-      });
-    }
+    // onGuardar devuelve { ok: true, valor } con la lista ya limpia, o { ok: false, error }
+    const r = await ejecutar(() => onGuardar(borrador), "Cambios guardados. Ya se ven en la página.");
+    if (r.ok) setBorrador(r.valor);
   }
 
   function descartar() {
@@ -112,7 +106,7 @@ export default function EditorLista({ titulo, items, campos, nombreDe, crearNuev
 
       <div className="barra-acciones">
         <button type="button" className="boton" onClick={agregar}>{etiquetaNuevo}</button>
-        <button type="submit" className="boton boton-solido">Guardar cambios</button>
+        <button type="submit" className="boton" disabled={ocupado}>{ocupado ? "Guardando…" : "Guardar cambios"}</button>
         <button type="button" className="boton" onClick={descartar}>Descartar cambios</button>
       </div>
 

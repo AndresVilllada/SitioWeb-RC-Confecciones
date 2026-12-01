@@ -1,0 +1,10 @@
+# Cabeceras de seguridad para la página publicada en Cloudflare Pages (solo afectan a los archivos
+# estáticos; la API pone las suyas en servidor/util.js). Cloudflare lee este archivo solo.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+/imagenes/*
+  Cache-Control: public, max-age=86400

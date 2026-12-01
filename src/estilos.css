@@ -8,9 +8,10 @@
     --negro: #0B0F17;
     --grafito: #1C2533;
     --acero: #6B7A8F;
-    --hielo: #E6EAF0;
+    --hielo: #FFFFFF;         /* títulos y letras principales: blanco puro */
     --glaciar: #8FB3DE;
-    --texto-suave: #B8C2D0;   /* tono claro derivado del acero, para que se lea bien sobre fondo oscuro */
+    --texto-suave: #F1F5FA;   /* textos largos: casi blanco, para que no se pierdan en el fondo oscuro */
+    --texto-tenue: #A9B6C8;   /* textos de ejemplo dentro de los campos */
     --error: #E5707A;
 
     --fuente-titulos: Georgia, "Times New Roman", serif;
@@ -25,6 +26,7 @@
 }
 
 html {
+    font-size: 112.5%;   /* 18px en vez de 16px: crece todo lo que está medido en rem */
     scroll-behavior: smooth;
     scroll-padding-top: 110px;
 }
@@ -53,7 +55,7 @@ a {
 
 .contenedor {
     width: 100%;
-    max-width: 1100px;
+    max-width: 1240px;   /* crece en proporción a la letra */
     margin: 0 auto;
 }
 
@@ -117,41 +119,33 @@ button.nav-bar {
 }
 
 /* ---------- Botones ---------- */
+/* Todos los botones llevan el mismo tono y, al pasar el mouse, cambian al mismo color */
 .boton {
     display: inline-block;
     padding: 0.8rem 1.8rem;
-    background-color: transparent;
-    color: var(--glaciar);
+    background-color: var(--glaciar);
+    color: var(--negro);
     border: 1px solid var(--glaciar);
     font-family: inherit;
     font-size: 0.85rem;
-    letter-spacing: 0.12em;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-align: center;
     text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
-    transition: background-color 0.3s ease, color 0.3s ease, transform 0.3s ease;
+    transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
 }
 
 .boton:hover,
 .boton:focus-visible {
-    background-color: var(--glaciar);
-    color: var(--negro);
+    background-color: var(--hielo);
+    border-color: var(--hielo);
     transform: translateY(-2px);
 }
 
 .boton:active {
     transform: translateY(0);
-}
-
-.boton-solido {
-    background-color: var(--glaciar);
-    color: var(--negro);
-}
-
-.boton-solido:hover,
-.boton-solido:focus-visible {
-    background-color: var(--hielo);
-    border-color: var(--hielo);
 }
 
 /* ---------- Inicio ---------- */
@@ -260,9 +254,10 @@ button.nav-bar {
 }
 
 .subtitulo {
-    max-width: 60ch;
+    max-width: 78ch;   /* en computador cabe en un renglón */
     margin: 0 auto 3rem;
-    text-align: center;
+    text-align: justify;
+    text-align-last: center;   /* parejo a los dos lados y el último renglón centrado bajo el título */
     color: var(--texto-suave);
 }
 
@@ -297,11 +292,17 @@ button.nav-bar {
     color: var(--texto-suave);
 }
 
+/* Textos justificados: parejos a los dos lados (ver components/Justificado.jsx) */
+.justificado {
+    text-align: justify;
+    -webkit-hyphens: manual;
+    hyphens: manual;   /* las palabras solo se parten donde diga utils/silabas.js */
+}
+
 /* ---------- Nosotros ---------- */
 .quienes-somos {
     max-width: 75ch;
     margin: 2rem auto 0;
-    text-align: center;
 }
 
 /* Misión y Visión se reparten el ancho por igual (centradas, alineadas con el recuadro de principios);
@@ -325,7 +326,7 @@ button.nav-bar {
 
 .principios {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
     gap: 1rem 2rem;
     margin: 0;
     padding-left: 1.2rem;
@@ -371,14 +372,14 @@ button.nav-bar {
 
 /* Con 2 o 4 tarjetas se acomodan en 2 columnas (2 × 2) en vez de dejar una tarjeta sola en la última fila */
 .rejilla-servicios.en-pares {
-    max-width: 780px;
+    max-width: 900px;
     margin: 0 auto;
 }
 
 /* ---------- Tienda ---------- */
 .productos {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 260px));   /* tarjetas de ancho fijo... */
+    grid-template-columns: repeat(auto-fit, minmax(220px, 280px));   /* tarjetas de ancho fijo... */
     justify-content: center;                                        /* ...centradas, aunque haya pocas */
     gap: 1.5rem;
 }
@@ -392,8 +393,16 @@ button.nav-bar {
     flex-direction: column;
 }
 
+.producto h2 {
+    font-size: 1.2rem;
+    letter-spacing: 0;
+}
+
 .producto .boton {
     margin-top: auto;
+    padding-left: 0.5rem;    /* «Añadir al carrito» cabe en un renglón */
+    padding-right: 0.5rem;
+    letter-spacing: 0.04em;
 }
 
 .precio {
@@ -406,7 +415,7 @@ button.nav-bar {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 1.2rem 1.5rem;
-    max-width: 820px;
+    max-width: 920px;
     margin: 0 auto;
 }
 
@@ -448,7 +457,7 @@ button.nav-bar {
 
 .formulario input::placeholder,
 .formulario textarea::placeholder {
-    color: var(--acero);
+    color: var(--texto-tenue);
 }
 
 .formulario input:focus,
@@ -457,6 +466,24 @@ button.nav-bar {
     outline: none;
     border-color: var(--glaciar);
     box-shadow: 0 0 0 3px rgba(143, 179, 222, 0.25);
+}
+
+.formulario input[type="file"]::file-selector-button {
+    margin-right: 0.9rem;
+    padding: 0.45rem 1rem;
+    background-color: var(--glaciar);
+    color: var(--negro);
+    border: 1px solid var(--glaciar);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.formulario input[type="file"]::file-selector-button:hover {
+    background-color: var(--hielo);
+    border-color: var(--hielo);
 }
 
 /* Solo marca error después de que la persona interactuó con el campo */
@@ -502,32 +529,6 @@ button.nav-bar {
     accent-color: var(--glaciar);
 }
 
-/* ---------- Contacto ---------- */
-.datos-contacto {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1.5rem;
-    max-width: 900px;
-    margin: 0 auto;
-    font-style: normal;
-    text-align: center;
-}
-
-.datos-contacto p {
-    margin: 0;
-    padding: 1.5rem;
-    background-color: var(--grafito);
-    border: 1px solid rgba(143, 179, 222, 0.18);
-    color: var(--texto-suave);
-}
-
-.datos-contacto strong {
-    color: var(--hielo);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    font-size: 0.85rem;
-}
-
 /* ---------- Pie de página ---------- */
 .pie {
     padding: 2.5rem 5%;
@@ -547,6 +548,38 @@ button.nav-bar {
     font-size: 1.3rem;
     letter-spacing: 0.2em;
     text-transform: uppercase;
+}
+
+.pie-contacto {
+    margin: 1.6rem 0;
+    font-style: normal;
+}
+
+.pie-contacto h2 {
+    margin: 0 0 0.5rem;
+    color: var(--hielo);
+    font-family: var(--fuente-titulos);
+    font-size: 1.2rem;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+}
+
+.pie-contacto ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.3rem 2.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pie-contacto li {
+    overflow-wrap: anywhere;
+}
+
+.pie-contacto strong {
+    color: var(--hielo);
 }
 
 .pie-derechos {
@@ -593,7 +626,7 @@ button.nav-bar {
     z-index: 1000;
     display: flex;
     flex-direction: column;
-    width: min(440px, 100%);
+    width: min(480px, 100%);
     background-color: var(--grafito);
     border-left: 1px solid var(--acero);
     box-shadow: -14px 0 36px rgba(0, 0, 0, 0.5);
@@ -632,19 +665,19 @@ button.nav-bar {
     width: 2.4rem;
     height: 2.4rem;
     padding: 0;
-    background: transparent;
-    color: var(--hielo);
-    border: 1px solid var(--acero);
+    background-color: var(--glaciar);
+    color: var(--negro);
+    border: 1px solid var(--glaciar);
     font-size: 1.1rem;
     line-height: 1;
     cursor: pointer;
-    transition: color 0.3s ease, border-color 0.3s ease;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .panel-cerrar:hover,
 .panel-cerrar:focus-visible {
-    color: var(--glaciar);
-    border-color: var(--glaciar);
+    background-color: var(--hielo);
+    border-color: var(--hielo);
 }
 
 /* Lista de prendas (es lo único que se desplaza si hay muchas) */
@@ -717,13 +750,18 @@ button.nav-bar {
 .cantidad button {
     width: 2rem;
     height: 2rem;
-    background: transparent;
-    color: var(--hielo);
-    border: 1px solid var(--acero);
+    padding: 0;
+    background-color: var(--glaciar);
+    color: var(--negro);
+    border: 1px solid var(--glaciar);
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1;
     cursor: pointer;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 .cantidad button:hover,
-.cantidad button:focus-visible { border-color: var(--glaciar); color: var(--glaciar); }
+.cantidad button:focus-visible { background-color: var(--hielo); border-color: var(--hielo); }
 
 .quitar {
     background: none;
@@ -874,12 +912,6 @@ button.nav-bar {
     scroll-snap-align: start;
 }
 
-/* La galería del inicio es más ancha que alta */
-.galeria .carrusel,
-.galeria .foto-unica {
-    aspect-ratio: 4 / 3;
-}
-
 .carrusel-flecha {
     position: absolute;
     top: 50%;
@@ -891,15 +923,16 @@ button.nav-bar {
     padding: 0 0 0.2rem;
     font-size: 1.6rem;
     line-height: 1;
-    color: var(--hielo);
-    background-color: rgba(11, 15, 23, 0.7);
-    border: 1px solid var(--acero);
+    color: var(--negro);
+    background-color: var(--glaciar);
+    border: 1px solid var(--glaciar);
     cursor: pointer;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 .carrusel-flecha.izquierda { left: 0.5rem; }
 .carrusel-flecha.derecha { right: 0.5rem; }
 .carrusel-flecha:hover:not(:disabled),
-.carrusel-flecha:focus-visible { border-color: var(--glaciar); color: var(--glaciar); }
+.carrusel-flecha:focus-visible { background-color: var(--hielo); border-color: var(--hielo); }
 .carrusel-flecha:disabled { opacity: 0.3; cursor: default; }
 
 .carrusel-puntos {
@@ -932,9 +965,77 @@ main {
     min-height: 60vh;
 }
 
-.galeria {
-    max-width: 720px;
-    margin: 0 auto;
+/* ---------- Carrusel ancho del Inicio («Nuestros trabajos») ---------- */
+.carrusel-inicio {
+    position: relative;
+}
+
+.carrusel-inicio-pista {
+    --por-vista: 3;          /* cuántas fotos se ven a la vez */
+    --espacio: 1.3rem;
+    position: relative;
+    display: flex;
+    justify-content: safe center;   /* si hay pocas fotos, quedan centradas */
+    gap: var(--espacio);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.carrusel-inicio-pista::-webkit-scrollbar { display: none; }
+
+.carrusel-inicio-foto {
+    flex: 0 0 calc((100% - (var(--por-vista) - 1) * var(--espacio)) / var(--por-vista));
+    aspect-ratio: 4 / 5;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--negro);
+    border: 1px solid rgba(143, 179, 222, 0.28);
+    scroll-snap-align: start;
+    cursor: zoom-in;
+    transition: border-color 0.3s ease;
+}
+
+.carrusel-inicio-foto img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;   /* la prenda se ve completa aunque la foto tenga otra proporción */
+    transition: transform 0.5s ease;
+}
+
+.carrusel-inicio-foto:hover,
+.carrusel-inicio-foto:focus-visible {
+    border-color: var(--glaciar);
+}
+
+.carrusel-inicio-foto:focus-visible {
+    outline: 2px solid var(--glaciar);
+    outline-offset: -4px;
+}
+
+.carrusel-inicio-foto:hover img { transform: scale(1.04); }
+
+.carrusel-inicio .carrusel-flecha {
+    top: calc(50% - 1rem);   /* a la mitad de las fotos, sin contar los puntos */
+    width: 3rem;
+    height: 3rem;
+    font-size: 1.9rem;
+}
+
+.carrusel-inicio-puntos {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+}
+
+@media (max-width: 900px) {
+    .carrusel-inicio-pista { --por-vista: 2; }
+}
+
+@media (max-width: 600px) {
+    .carrusel-inicio-pista { --por-vista: 1; }
 }
 
 .accesos {
@@ -947,6 +1048,11 @@ main {
     display: flex;
     flex-direction: column;
     gap: 0.4rem;
+}
+
+.accesos .tarjeta h3 {
+    font-size: 1.2rem;   /* los tres títulos caben en un renglón */
+    letter-spacing: 0;
 }
 
 .accesos .boton {
@@ -980,7 +1086,7 @@ main {
 
 /* ---------- Panel de administración ---------- */
 .admin {
-    max-width: 960px;
+    max-width: 1080px;
 }
 
 .panel-saludo {
@@ -1119,6 +1225,7 @@ main {
 }
 
 .boton-peligro {
+    background-color: transparent;   /* borrar sigue en rojo, para no confundirlo */
     color: var(--error);
     border-color: var(--error);
 }
@@ -1142,7 +1249,7 @@ main {
 
 .miniaturas {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     gap: 0.8rem;
     margin: 0 0 1rem;
     padding: 0;
@@ -1189,8 +1296,26 @@ main {
     border-color: var(--glaciar);
 }
 
+/* ---------- Tabletas: el menú cabe en un renglón ---------- */
+@media (max-width: 1000px) {
+    .subtitulo {
+        text-align: center;   /* en pantallas pequeñas una frase corta justificada deja huecos */
+        text-wrap: balance;
+    }
+
+    .nav-bar {
+        padding: 0.6rem 0.5rem;
+        font-size: 0.74rem;
+        letter-spacing: 0.04em;
+    }
+}
+
 /* ---------- Celulares pequeños ---------- */
 @media (max-width: 600px) {
+    html {
+        font-size: 106.25%;   /* 17px */
+    }
+
     .encabezado {
         padding: 0.5rem 4%;
         gap: 0.3rem;
@@ -1225,7 +1350,7 @@ main {
     width: 100%;
     padding: 0.75rem 0.9rem;
     background-color: var(--negro);
-    color: var(--acero);              /* gris mientras no hay fecha, como un placeholder */
+    color: var(--texto-tenue);        /* gris mientras no hay fecha, como un placeholder */
     border: 1px solid var(--acero);
     border-radius: 2px;
     font-family: inherit;
@@ -1296,21 +1421,21 @@ main {
 .calendario-mes-boton {
     width: 2.2rem;
     height: 2.2rem;
-    background: none;
-    color: var(--hielo);
-    border: 1px solid var(--acero);
+    background-color: var(--glaciar);
+    color: var(--negro);
+    border: 1px solid var(--glaciar);
     border-radius: 50%;
     font-size: 1.2rem;
     line-height: 1;
     cursor: pointer;
-    transition: border-color 0.2s ease, color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .calendario-mes-boton:hover:not(:disabled),
 .calendario-mes-boton:focus-visible {
     outline: none;
-    color: var(--glaciar);
-    border-color: var(--glaciar);
+    background-color: var(--hielo);
+    border-color: var(--hielo);
 }
 
 .calendario-mes-boton:disabled {
@@ -1326,7 +1451,7 @@ main {
 
 .calendario-nombre-dia {
     padding: 0.3rem 0;
-    color: var(--acero);
+    color: var(--texto-tenue);
     font-size: 0.75rem;
     text-align: center;
     letter-spacing: 0.08em;
@@ -1354,7 +1479,7 @@ main {
 }
 
 .calendario-dia.fuera-de-mes {
-    color: var(--acero);
+    color: var(--texto-tenue);
 }
 
 .calendario-dia.hoy {
@@ -1577,12 +1702,12 @@ main {
 .visor-flecha {
     display: grid;
     place-items: center;
-    color: var(--hielo);
-    background-color: rgba(28, 37, 51, 0.7);
-    border: 1px solid var(--acero);
+    color: var(--negro);
+    background-color: var(--glaciar);
+    border: 1px solid var(--glaciar);
     border-radius: 50%;
     cursor: pointer;
-    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .visor-cerrar {
@@ -1596,9 +1721,8 @@ main {
 .visor-flecha:hover:not(:disabled),
 .visor-flecha:focus-visible {
     outline: none;
-    color: var(--glaciar);
-    border-color: var(--glaciar);
-    background-color: rgba(28, 37, 51, 0.95);
+    background-color: var(--hielo);
+    border-color: var(--hielo);
 }
 
 .visor-escena {
@@ -1843,4 +1967,86 @@ main {
 }
 @media (max-width: 600px) {
     .admin-barra-titulo { display: none; }
+}
+
+/* ---------- Panel: cotizaciones y pedidos recibidos ---------- */
+.solicitudes-filtro {
+    margin: 0 0 1.5rem;
+}
+
+.solicitudes-filtro select,
+.solicitud select {
+    padding: 0.35rem 0.6rem;
+    background-color: var(--negro);
+    color: var(--hielo);
+    border: 1px solid var(--acero);
+    font-family: inherit;
+}
+
+.etiqueta-estado {
+    margin-left: 0.6rem;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid var(--acero);
+    color: var(--texto-suave);
+    font-family: var(--fuente-texto);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    vertical-align: middle;
+}
+
+.etiqueta-estado.estado-nueva,
+.etiqueta-estado.estado-nuevo {
+    border-color: var(--glaciar);
+    color: var(--glaciar);
+}
+
+.etiqueta-estado.estado-descartada,
+.etiqueta-estado.estado-cancelado {
+    border-color: var(--error);
+    color: var(--error);
+}
+
+.solicitud-fecha {
+    margin: 0 0 1rem;
+    color: var(--texto-suave);
+    font-size: 0.85rem;
+}
+
+.solicitud-datos {
+    display: grid;
+    grid-template-columns: minmax(8rem, max-content) 1fr;
+    gap: 0.3rem 1rem;
+    margin: 0;
+}
+
+.solicitud-datos dt {
+    color: var(--texto-suave);
+}
+
+.solicitud-datos dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.solicitud-datos a {
+    color: var(--glaciar);
+}
+
+.solicitud-mensaje {
+    white-space: pre-wrap;
+}
+
+.solicitud-items {
+    margin: 0 0 0.8rem;
+    padding-left: 1.2rem;
+}
+
+@media (max-width: 600px) {
+    .solicitud-datos {
+        grid-template-columns: 1fr;
+    }
+    .solicitud-datos dd {
+        margin-bottom: 0.4rem;
+    }
 }

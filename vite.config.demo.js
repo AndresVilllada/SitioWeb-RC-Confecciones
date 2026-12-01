@@ -10,4 +10,6 @@ export default defineConfig({
   plugins: [react(), viteSingleFile()],
   base: "./",
   build: { outDir: "dist-demo", emptyOutDir: true },
+  // Esta versión nunca llama al servidor: todo se guarda en el navegador (ver src/utils/api.js)
+  define: { "import.meta.env.VITE_SIN_SERVIDOR": JSON.stringify("1") },
 });

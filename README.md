@@ -1,33 +1,47 @@
 # RC Confecciones — sitio web en React
 
-Sitio de RC Confecciones hecho con **React + Vite** (JavaScript). Cada módulo es una página, con el diseño de la paleta «Noche y acero».
+Sitio de RC Confecciones hecho con **React + Vite** (JavaScript), con **servidor y base de datos SQL en Cloudflare** (Pages Functions + D1), todo dentro del **plan gratuito**. Cada módulo es una página, con el diseño de la paleta «Noche y acero».
+
+**Publicarlo en internet:** sigue [`docs/PUBLICAR_CLOUDFLARE.md`](docs/PUBLICAR_CLOUDFLARE.md).
 
 ## Requisitos del documento y dónde está cada uno
 
 | Requisito | Dónde está |
 |---|---|
 | Catálogo detallado de lo que hace la empresa | Página **Catálogo** (`/catalogo`) con carrusel de fotos por servicio |
-| Cotizaciones con formulario | Página **Cotizaciones** (`/cotizaciones`): validación y envío al **correo de la empresa** (con el servidor); si el servidor no responde, ofrece WhatsApp como respaldo |
-| Carrito para añadir compras | **Panel del carrito**: se desliza desde la derecha sobre cualquier página (botón «Carrito» del menú o al pulsar «Añadir al carrito»), con fotos, cantidades y total; el pedido se envía por WhatsApp |
+| Cotizaciones con formulario | Página **Cotizaciones** (`/cotizaciones`): validación, se **guarda en la base de datos** y se envía por WhatsApp con su número |
+| Carrito para añadir compras | **Panel del carrito**: se desliza desde la derecha sobre cualquier página (botón «Carrito» del menú o al pulsar «Añadir al carrito»), con fotos, cantidades y total; el pedido se **guarda en la base de datos** y se envía por WhatsApp |
 | Sección donde se venden las prendas | Página **Tienda** (`/tienda`) |
-| Usuario para que los administradores se registren y modifiquen la página | **Panel de administración** (`/admin`): crear cuenta, iniciar sesión y editar productos, catálogo, galería y contacto |
+| Usuario para que los administradores se registren y modifiquen la página | **Panel de administración** (`/admin`): crear cuenta, iniciar sesión, ver y atender **cotizaciones y pedidos**, y editar productos, catálogo, galería y contacto. Todo queda en el servidor y lo ven todos los visitantes |
+
+## Dos maneras de funcionar
+
+| | Con servidor (Cloudflare o `npm run api:dev`) | Sin servidor (doble clic en `dist-demo/`, o `npm run dev` solo) |
+|---|---|---|
+| Productos, catálogo, galería, contacto | En la base de datos D1: **todos** ven los cambios | En el navegador de ese computador |
+| Cuentas de administrador | En el servidor (contraseña cifrada, cookie de sesión) | En el navegador |
+| Cotizaciones y pedidos | Se guardan con número y se ven en el panel; las cotizaciones avisan por correo a la empresa y los pedidos van por WhatsApp | Solo por WhatsApp |
+
+La página decide sola: si `/api` responde, usa el servidor (`src/utils/api.js`).
 
 ## Cómo ejecutarlo
 
-Necesitas [Node.js](https://nodejs.org) 18 o superior.
+Necesitas [Node.js](https://nodejs.org) 20 o superior.
+
+**Completo (página + servidor + base de datos), igual que en Cloudflare:**
 
 ```bash
-npm install        # solo la primera vez: descarga las dependencias
-npm run dev        # abre el sitio en http://localhost:5173
+npm install                      # solo la primera vez
+cp .dev.vars.example .dev.vars   # solo la primera vez (en Windows: copia el archivo y renómbralo)
+npm run api:crear-tablas         # solo la primera vez
+npm run api:sembrar              # solo la primera vez
+npm run build                    # compila la página (repítelo si cambias el código)
+npm run api:dev                  # abre http://localhost:8788
 ```
 
-Para generar la versión final que se sube a un hosting:
+**Solo la página, para cambiar el diseño** (recarga sola al guardar): `npm run dev` → http://localhost:5173. Si a la vez está corriendo `npm run api:dev` en otra terminal, usa el servidor; si no, funciona en modo sin servidor.
 
-```bash
-npm run build      # crea la carpeta dist/
-```
-
-Sube el **contenido de la carpeta `dist/`** a Netlify (arrastrándola en netlify.com/drop), GitHub Pages o cualquier hosting estático. No necesita configuración extra.
+**Publicar en internet:** [`docs/PUBLICAR_CLOUDFLARE.md`](docs/PUBLICAR_CLOUDFLARE.md) (gratis, `npm run nube:publicar`).
 
 > No abras el `index.html` de la raíz del proyecto con doble clic: en React hay que usar `npm run dev` (o subir `dist/`). La excepción es la carpeta `dist-demo/`, que sí se abre con doble clic (ver «Presentar sin servidor»).
 > Abre siempre la **misma dirección** (por ejemplo `http://localhost:5173`): los datos del panel de administración quedan guardados por dirección.
@@ -57,40 +71,41 @@ npm run build:demo     # crea la carpeta dist-demo/
 
 | Dirección | Página |
 |---|---|
-| `#/` | Inicio: portada con el logo grande (y galería «Nuestros trabajos» cuando hay fotos) |
+| `#/` | Inicio: portada con el logo grande y carrusel «Nuestros trabajos» (aparece cuando hay fotos en la galería) |
 | `#/nosotros` | Quiénes somos, misión, visión y principios |
 | `#/catalogo` | Catálogo |
 | `#/tienda` | Tienda (el carrito es un panel que se abre sobre cualquier página, no tiene dirección propia) |
 | `#/cotizaciones` | Formulario de cotización |
-| `#/contacto` | Datos de contacto |
+| (pie de página) | Datos de contacto: aparecen abajo en todas las páginas del sitio |
 | `#/admin` | Administración: página aparte, sin menú ni pie del sitio. No hay enlace público a ella: se entra escribiendo la dirección (`.../#/admin`) |
 
 ## Panel de administración
 
 1. Entra a la dirección `#/admin` (por ejemplo `http://localhost:5173/#/admin`). Es una página aparte del sitio y no tiene enlace público.
 2. **Crear cuenta**: nombre, correo, contraseña (mínimo 8 caracteres) y el **código de invitación**.
-   El código está en `src/config.js` (por defecto `RC-ADMIN-2026`). **Cámbialo** y entrégaselo solo a quien administre la página.
+   Con servidor, el código es el secreto `CODIGO_INVITACION` (en tu computador está en `.dev.vars`; en Cloudflare se guarda con `npm run nube:codigo`). En la versión sin servidor está en `src/config.js`. Por defecto es `RC-ADMIN-2026`: **cámbialo** antes de publicar.
 3. Dentro del panel:
+   - **Cotizaciones** y **Pedidos** (solo con servidor): lo que mandan los clientes, con su número, fecha y datos; se filtra y se marca el estado (nueva → contactada → cerrada; nuevo → confirmado → entregado).
    - **Productos**: nombre, precio, descripción y fotos; añadir, eliminar y ordenar.
    - **Catálogo**: título, descripción y fotos de cada servicio.
    - **Galería**: fotos del carrusel «Nuestros trabajos» de la página de inicio.
    - **Contacto**: WhatsApp, Instagram, correo y ubicación.
    - **Copia de seguridad**: descargar y cargar los datos, o volver a los originales.
 
-### Importante: es un prototipo
+### Con servidor y sin servidor
 
-- Las cuentas y los cambios se guardan **en el navegador** (localStorage), no en un servidor. Otro computador, o los visitantes de la página, **no ven** los cambios hechos desde el panel.
-- Para llevar los cambios a otro computador (por ejemplo, el de la presentación): **Copia de seguridad → Descargar copia**, y en el otro computador **Cargar copia**.
-- Las contraseñas se guardan con sal y hash, pero el código de invitación está dentro del código de la página, así que no es seguridad real. Un sistema de verdad necesita **servidor y base de datos** (siguiente etapa).
+- **Con servidor** (Cloudflare): las cuentas y los cambios quedan en la base de datos y los ven todos. Las contraseñas se cifran en el servidor (PBKDF2 con sal) y el código de invitación no está en la página. Detalle en `docs/BACKEND.md`.
+- **Sin servidor** (versión de doble clic): las cuentas y los cambios quedan en el navegador. Para llevarlos a otro computador: **Copia de seguridad → Descargar copia**, y en el otro **Cargar copia**. Esa misma copia se puede cargar después en el panel con servidor para subir todo a la página publicada.
 
 ## Efectos de la página
 
 - **Portada animada (Inicio):** el título entra «cerrándose», el lema aparece palabra por palabra, el fondo tiene un brillo que se mueve despacio y una flecha invita a bajar.
 - **Aparecer al bajar:** títulos, tarjetas, galería y formularios aparecen suavemente (en cascada) cuando llegan a la pantalla. Lo hace el hook `src/hooks/useAparecerAlBajar.js` con `IntersectionObserver`; no se aplica en Administración.
+- **Carrusel del Inicio («Nuestros trabajos»):** `CarruselInicio.jsx`; las fotos pasan solas cada 3 segundos y sin fin, aunque el mouse esté encima. Tiene flechas y se desliza con el dedo. El tiempo se cambia en `CADA`, al inicio del archivo.
 - **Fotos en grande:** al tocar una foto de cualquier carrusel se abre a pantalla completa (`VisorFotos.jsx`), con flechas, miniaturas, contador, deslizar con el dedo (y hacia abajo para cerrar), teclado (flechas, Esc) y cierre con la X o tocando el fondo.
 - **Botón flotante de WhatsApp:** en la esquina de todas las páginas públicas, con un pulso suave; usa el número de la pestaña Contacto.
 - **Calendario en Cotizaciones:** `SelectorFecha.jsx`, sin librerías; bloquea días pasados.
-- Si el equipo tiene activado «reducir movimiento», todo se muestra sin animaciones.
+- Si el equipo tiene activado «reducir movimiento», todo se muestra sin animaciones, menos el carrusel del Inicio, que sigue pasando.
 
 ## El carrito (panel que se desliza)
 
@@ -101,20 +116,21 @@ npm run build:demo     # crea la carpeta dist-demo/
 - Si prefieres que se abra **solo** con el botón «Carrito» (y no al añadir una prenda), en `src/components/Layout.jsx` la función `anadir` deja de llamar a `abrirPanel()`.
 - El carrito se guarda en el navegador: sigue ahí al recargar o cambiar de página.
 
-## Pedidos por WhatsApp y cotizaciones por correo
+## Pedidos y cotizaciones por WhatsApp
 
-- **Pedidos (carrito):** **«Pedir por WhatsApp»** abre WhatsApp con el mensaje ya escrito, y la empresa lo confirma por ahí. No se cobra ni se necesita servidor.
-- **Cotizaciones:** **«Enviar solicitud»** manda los datos al servidor, que los guarda y avisa por **correo a la empresa** (ver `docs/BACKEND.md`, sección «Correo de las cotizaciones»). Si el servidor no responde (por ejemplo en la versión de demostración sin servidor), la página lo dice y ofrece abrir WhatsApp como respaldo.
+No se cobra en línea: **«Pedir por WhatsApp»** (carrito) y **«Enviar solicitud»** (cotización) la guarda y avisa por correo a la empresa; el carrito abre WhatsApp con el mensaje ya escrito, y la empresa lo confirma por ahí.
 
-Para que los pedidos lleguen al WhatsApp de la empresa, escribe el número en el panel (**Contacto → WhatsApp**, con el 57 al inicio y sin espacios, ej. `573001234567`) o en `src/data/contacto.js`. Mientras esté vacío, WhatsApp deja elegir a quién enviarlo (sirve para probar).
+Con servidor, antes de abrir WhatsApp se **guarda** el pedido o la cotización en la base de datos; el mensaje lleva su número (por ejemplo «Pedido #12») y aparece en el panel. Los precios del pedido los pone el servidor, no el navegador. Si el servidor no responde, igual se abre WhatsApp (sin número), para no perder al cliente.
 
-El formulario de cotización ya no pide archivos: el logo o las referencias se reciben respondiendo el correo al cliente.
+Para que lleguen al WhatsApp de la empresa, escribe el número en el panel (**Contacto → WhatsApp**, con el 57 al inicio y sin espacios, ej. `573001234567`) o en `src/data/contacto.js`. Mientras esté vacío, WhatsApp deja elegir a quién enviarlo (sirve para probar).
+
+Los archivos del formulario (logo, referencias) no viajan en el mensaje: se adjuntan en el chat de WhatsApp.
 
 ## Cómo agregar fotos
 
-**Opción 1: desde el panel (rápido).** En Productos, Catálogo o Galería pulsa **Subir fotos**. Se reducen automáticamente y se guardan en este navegador (máximo 8 por producto o servicio, y 12 en la galería). Con 2 o más fotos aparece el carrusel con flechas.
+**Opción 1: desde el panel (rápido).** En Productos, Catálogo o Galería pulsa **Subir fotos**. Se reducen automáticamente (JPG de máximo 900 px) y, al guardar, se suben al servidor (en la versión sin servidor quedan en ese navegador). Máximo 8 por producto o servicio y 12 en la galería; con servidor, hasta 20 fotos nuevas por cada «Guardar cambios». Con 2 o más fotos aparece el carrusel con flechas.
 
-**Cómo se ven las fotos.** Se muestran **completas, sin recortar**, dentro de una caja cuadrada (la galería del Inicio es horizontal, 4:3); si la foto no tiene esa proporción queda un fondo oscuro a los lados o arriba y abajo. Funcionan bien las fotos verticales o cuadradas de prendas. En el Catálogo, con 2 o 4 servicios las tarjetas se acomodan en 2 columnas (2 × 2); con 3, 5 o 6, en 3 columnas; en celular, en una.
+**Cómo se ven las fotos.** Se muestran **completas, sin recortar**, dentro de una caja cuadrada (en el carrusel del Inicio la caja es vertical, 4:5, y se ven 3 fotos a la vez en computador, 2 en tableta y 1 en celular); si la foto no tiene esa proporción queda un fondo oscuro a los lados o arriba y abajo. Funcionan bien las fotos verticales o cuadradas de prendas. En el Catálogo, con 2 o 4 servicios las tarjetas se acomodan en 2 columnas (2 × 2); con 3, 5 o 6, en 3 columnas; en celular, en una.
 
 **Opción 2: en el código (para que las vean todos).**
 1. Copia las fotos a `public/imagenes/`.
@@ -134,52 +150,55 @@ El sitio ya incluye **21 fotos reales** de la empresa en `public/imagenes/`, una
 | `deportiva/` | camisetas, uniformes de fútbol, chaqueta | Catálogo · *Ropa deportiva*; las camisetas también en la Tienda |
 | `personalizado/` | vitrinas, hoodies, chaqueta universitaria | Catálogo · *Diseño personalizado*; la chaqueta universitaria también en la Tienda |
 | `eventos/` | hoodies, camisetas y chaquetas de eventos | Catálogo · *Prendas para eventos nacionales e internacionales* |
+| `galeria/` | 10 fotos verticales (960 × 1200) para el carrusel; 4 llevan fondo de estudio puesto con un retoque automático, sin cambiar la prenda | Inicio · *Nuestros trabajos* |
 
 - El **Catálogo** trae los 4 servicios de la versión del equipo (2 × 2). Los textos y las rutas están en `src/data/servicios.js`.
 - Los nombres de archivo van **sin ñ ni tildes** (`diseno1.jpeg`, no `diseño1.jpeg`): con ñ pueden dañarse al comprimir el proyecto o abrirlo en otro computador.
 - La **Tienda** trae 3 prendas de ejemplo (chaleco, chaqueta universitaria y camiseta deportiva), todas con foto. Se agregan o quitan desde el panel (pestaña Productos) o en `src/data/productos.js`.
 - **Logo:** en el **Inicio** va grande en la portada (`public/imagenes/logo-transparente.png`, versión sin fondo del logo) y el encabezado no lo repite; en las demás páginas queda pequeño en la esquina izquierda (`logo.jpg`). Está en `Encabezado.jsx` (esquina) e `Inicio.jsx` (portada).
-- **Si ya habías guardado cambios desde el panel en tu navegador**, esos datos viejos tienen prioridad sobre los iniciales y no verás las fotos nuevas. Solución: Administración → **Copia de seguridad** → **Volver a los datos originales**. (Si quieres conservar lo que tenías, descarga antes la copia.)
+- **(Versión sin servidor) Si ya habías guardado cambios desde el panel en tu navegador**, esos datos viejos tienen prioridad sobre los iniciales y no verás las fotos nuevas. Solución: Administración → **Copia de seguridad** → **Volver a los datos originales**. (Si quieres conservar lo que tenías, descarga antes la copia.)
 
-## Backend y base de datos (base del servidor)
+## Backend y base de datos
 
-El proyecto incluye la **base de un servidor real** con base de datos SQL: Cloudflare Pages Functions + D1, con cuentas de administrador, productos, catálogo, fotos, cotizaciones y pedidos. Funciona en tu computador y tiene **126 pruebas automáticas**; todavía **no está conectado a la página** ni publicado.
+Servidor con base de datos SQL: Cloudflare Pages Functions + D1, con cuentas de administrador, productos, catálogo, fotos, cotizaciones y pedidos. **Ya está conectado a la página.** Tiene **124 pruebas automáticas** de la API:
 
 ```bash
-cp .dev.vars.example .dev.vars && npm run build
-npm run api:crear-tablas && npm run api:sembrar
-npm run api:dev        # servidor en http://localhost:8788
-npm run api:probar     # en otra terminal: pruebas automáticas
+npm run api:dev        # en una terminal
+npm run api:probar     # en otra: pruebas automáticas
 ```
 
-Todo el detalle (tablas, API, seguridad, límites del plan gratis, cómo publicarlo y cómo conectar la página) está en **`docs/BACKEND.md`**.
+Las pruebas modifican la base, así que espera una base recién creada: para repetirlas desde cero, borra la carpeta `.wrangler/` y vuelve a correr `api:crear-tablas` y `api:sembrar`.
+
+Todo el detalle (tablas, API, seguridad, límites del plan gratis) está en **`docs/BACKEND.md`**; cómo publicarlo, en **`docs/PUBLICAR_CLOUDFLARE.md`**.
 
 ## Estructura del proyecto
 
 ```
 db/ servidor/ functions/  base de datos y API (ver docs/BACKEND.md)
+docs/                     BACKEND.md (servidor) y PUBLICAR_CLOUDFLARE.md (cómo subirlo)
+public/_headers           cabeceras de seguridad que Cloudflare aplica a la página
 pruebas/                  pruebas automáticas de la API
 public/imagenes/          logo y fotos (se sirven tal cual)
 src/
   main.jsx                arranque: monta <App /> en la página
   App.jsx                 define las rutas (una por página)
-  config.js               código de invitación para administradores
+  config.js               código de invitación (solo versión sin servidor)
   estilos.css             el CSS del proyecto (colores en :root, al inicio)
   components/             piezas que se reutilizan
     Layout, Encabezado, Pie, Carrusel, VisorFotos, FotoPendiente, ProductoTarjeta, PanelCarrito,
-    SelectorFecha, BotonWhatsApp
+    SelectorFecha, BotonWhatsApp, Justificado (párrafos parejos), CarruselInicio (fotos del Inicio)
   pages/                  una página por archivo
-    Inicio, Nosotros, Catalogo, Tienda, Cotizaciones, Contacto, NoEncontrada
-    admin/                Admin, AccesoAdmin, PanelAdmin, EditorLista,
-                          EditorFotos, EditorGaleria, EditorContacto, CopiaSeguridad
+    Inicio, Nosotros, Catalogo, Tienda, Cotizaciones, NoEncontrada
+    admin/                Admin, AccesoAdmin, PanelAdmin, Solicitudes (cotizaciones y pedidos),
+                          EditorLista, EditorFotos, EditorGaleria, EditorContacto, CopiaSeguridad
   context/
-    DatosContext.jsx      productos, servicios, galería y contacto (editables y guardados)
-    AdminContext.jsx      cuentas y sesión de administrador
+    DatosContext.jsx      productos, servicios, galería y contacto (del servidor o del navegador)
+    AdminContext.jsx      cuentas y sesión de administrador (servidor o navegador)
   hooks/
     useCarrito.js         lógica del carrito (añadir, cantidades, total, guardado)
     useTituloPagina.js    título de la pestaña según la página
-  data/                   datos iniciales (productos, servicios, principios, contacto)
-  utils/                  formato de precios, mensajes de WhatsApp, contraseñas, imágenes
+  data/                   datos iniciales (productos, servicios, principios, galería, contacto)
+  utils/                  api.js (conexión con el servidor), formato de precios, WhatsApp, contraseñas, imágenes, sílabas
 ```
 
 ## Equivalencias HTML + JavaScript → React
@@ -200,18 +219,11 @@ src/
 
 La idea de React: cuando cambia el **estado** (el carrito, lo que se escribe, la sesión), la pantalla se vuelve a dibujar sola.
 
-## Siguiente etapa: base de datos (no es para la presentación de avances)
-
-Hoy los datos del panel (productos, fotos, contacto y cuentas de administrador) y el carrito se guardan en el navegador. Para que todos los visitantes vean los cambios, y para guardar el resumen de las cotizaciones y los pedidos, hace falta:
-
-- **Un servidor** que hable con la base de datos (el navegador no puede hacerlo directamente). En este proyecto ya existe: Cloudflare Pages Functions + D1 (SQL), en `servidor/` y `migrations/`.
-- **Tablas sugeridas:** administradores, productos, servicios, fotos, cotizaciones, pedidos y los ítems de cada pedido.
-- **Cambios en el sitio:** `DatosContext` y `AdminContext` pasan de `localStorage` a llamadas al servidor. «Pedir por WhatsApp» guardará primero el resumen en la base de datos y luego abrirá WhatsApp (las cotizaciones ya se guardan y se avisan por correo).
-- **Seguridad:** contraseñas con hash en el servidor (PBKDF2) y registro de administradores controlado por el servidor, de modo que el código de invitación ya no quede dentro de la página.
-- **Dónde se aloja:** Cloudflare (Pages + D1), plan gratuito; ver `docs/BACKEND.md`.
-
 ## Pendiente
 
+- **Publicarlo** en Cloudflare (`docs/PUBLICAR_CLOUDFLARE.md`) y probarlo con la cuenta real.
 - Precios reales, datos de contacto reales (WhatsApp, correo) y más productos con sus fotos (se cargan desde el panel).
+- Para más adelante: cambiar o recuperar la contraseña del administrador.
+- Aviso por correo de cada cotización (Resend): ya está hecho; solo falta poner la clave con `npm run nube:correo` y volver a publicar (ver `docs/PUBLICAR_CLOUDFLARE.md`).
 - Entregables en documento, según el documento de instrucciones: requisitos funcionales y no funcionales, y propuesta del sitio web.
 - Plan de demostración en `GUION_DEMO.md`.

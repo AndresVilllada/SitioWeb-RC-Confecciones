@@ -3,6 +3,7 @@ import { useDatos } from "../context/DatosContext";
 import { useTituloPagina } from "../hooks/useTituloPagina";
 import SelectorFecha from "../components/SelectorFecha";
 import { enlaceWhatsApp, mensajeCotizacion } from "../utils/whatsapp";
+import { api } from "../utils/api";
 
 const MAX_MENSAJE = 500;
 
@@ -16,14 +17,15 @@ function fechaDeHoy() {
 
 export default function Cotizaciones() {
   useTituloPagina("Cotizaciones");
-  const { contacto } = useDatos();
+  const { contacto, modo } = useDatos();
 
   // Estado: lo que la pantalla necesita recordar
   const [texto, setTexto] = useState("");                  // el mensaje (para el contador)
-  const [confirmacion, setConfirmacion] = useState(null);  // { nombre }
-  const [fallo, setFallo] = useState(null);                // { texto, enlace }: por qué no se pudo enviar
-  const [enviando, setEnviando] = useState(false);         // true mientras se espera al servidor
+  const [confirmacion, setConfirmacion] = useState(null);  // { nombre, numero }
   const [fecha, setFecha] = useState("");                  // "AAAA-MM-DD" elegida en el calendario
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState("");
+  const [respaldo, setRespaldo] = useState(null);          // enlace de WhatsApp que se ofrece si no se pudo enviar
 
   // Solo llega aquí si todos los campos son válidos (el navegador ya los revisó)
   async function enviar(evento) {
@@ -31,50 +33,50 @@ export default function Cotizaciones() {
     if (enviando) return;
     const formulario = evento.currentTarget;
     const datos = Object.fromEntries(new FormData(formulario).entries());
+    setError("");
+    setRespaldo(null);
     setConfirmacion(null);
-    setFallo(null);
+
+    // La solicitud se guarda en la base de datos y el servidor avisa por correo a la empresa (quien la atiende
+    // la ve también en el panel). Ya NO se abre WhatsApp: solo se ofrece como respaldo si el envío falla.
+    const enlaceRespaldo = enlaceWhatsApp(contacto.whatsapp, mensajeCotizacion(datos));
+    if (modo === "local") {
+      // Versión de demostración (sin servidor): no hay a dónde enviar el correo
+      setError("Esta versión de demostración no tiene servidor, así que no puede enviar la solicitud.");
+      setRespaldo(enlaceRespaldo);
+      return;
+    }
+
     setEnviando(true);
+    const r = await api("/cotizaciones", {
+      metodo: "POST",
+      cuerpo: {
+        nombre: datos.nombre,
+        organizacion: datos.organizacion,
+        correo: datos.correo,
+        telefono: datos.telefono,
+        tipoCliente: datos["tipo-cliente"],
+        prenda: datos.prenda,
+        cantidad: Number(datos.cantidad),
+        fecha: datos.fecha || "",
+        diseno: datos.diseno,
+        mensaje: datos.mensaje,
+        acepto: datos.acepto === "on",
+      },
+    });
+    setEnviando(false);
 
-    // La solicitud se guarda en el servidor, que además la envía por correo a la empresa.
-    // Si el servidor no responde, se ofrece el respaldo por WhatsApp (el enlace NO se abre solo).
-    const respaldo = enlaceWhatsApp(contacto.whatsapp, mensajeCotizacion(datos, []));
-    try {
-      const respuesta = await fetch("/api/cotizaciones", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          nombre: datos.nombre,
-          organizacion: datos.organizacion,
-          correo: datos.correo,
-          telefono: datos.telefono,
-          tipoCliente: datos["tipo-cliente"],
-          prenda: datos.prenda,
-          cantidad: Number(datos.cantidad),
-          fecha: datos.fecha || "",
-          diseno: datos.diseno,
-          mensaje: datos.mensaje,
-          acepto: formulario.elements.acepto.checked,
-        }),
-      });
-      let cuerpo = null;
-      try { cuerpo = await respuesta.json(); } catch { /* no era JSON: no hay servidor de verdad detrás */ }
-
-      if (respuesta.status === 201 && cuerpo) {
-        setConfirmacion({ nombre: String(datos.nombre).split(" ")[0] });
-        formulario.reset();
-        setTexto("");
-        setFecha("");
-      } else if (cuerpo?.error && (respuesta.status === 422 || respuesta.status === 429)) {
-        // Mensajes del servidor, ya escritos para el usuario (validación o demasiados envíos)
-        const detalle = cuerpo.campos ? Object.values(cuerpo.campos).join(" ") : cuerpo.error;
-        setFallo({ texto: detalle, enlace: null });
-      } else {
-        setFallo({ texto: "No pudimos enviar tu solicitud en este momento.", enlace: respaldo });
-      }
-    } catch {
-      setFallo({ texto: "No pudimos enviar tu solicitud: parece que no hay conexión con el servidor.", enlace: respaldo });
-    } finally {
-      setEnviando(false);
+    if (r.ok) {
+      setConfirmacion({ nombre: String(datos.nombre).split(" ")[0], numero: r.datos.id });
+      formulario.reset();
+      setTexto("");
+      setFecha("");
+    } else if (r.estado === 422) {
+      setError(r.error);   // algún dato no es válido: el servidor dice cuál, para que lo corrija
+    } else {
+      // Sin conexión, demasiadas solicitudes, error del servidor...
+      setError(r.estado === 0 || r.estado >= 500 || r.estado === 429 ? r.error : "No pudimos enviar tu solicitud en este momento.");
+      setRespaldo(enlaceRespaldo);
     }
   }
 
@@ -171,27 +173,27 @@ export default function Cotizaciones() {
           </div>
 
           <div className="campo-completo">
-            <button type="submit" className="boton boton-solido" disabled={enviando}>
+            <button type="submit" className="boton" disabled={enviando}>
               {enviando ? "Enviando…" : "Enviar solicitud"}
             </button>
             <p className="ayuda-campo">
               Si tienes un logo o referencias, envíalos respondiendo cuando te escribamos: así los recibimos con la mejor calidad.
             </p>
-            {confirmacion && (
-              <p className="mensaje" role="status">
-                ¡Gracias, {confirmacion.nombre}! Recibimos tu solicitud y te responderemos con la cotización
-                al correo o teléfono que nos dejaste.
-              </p>
-            )}
-            {fallo && (
+            {error && (
               <p className="mensaje error" role="alert">
-                {fallo.texto}{" "}
-                {fallo.enlace && (
+                {error}{" "}
+                {respaldo && (
                   <>
                     Puedes enviarla por WhatsApp:{" "}
-                    <a href={fallo.enlace} target="_blank" rel="noopener noreferrer">abrir WhatsApp con tu solicitud</a>.
+                    <a href={respaldo} target="_blank" rel="noopener noreferrer">abrir WhatsApp con tu solicitud</a>.
                   </>
                 )}
+              </p>
+            )}
+            {confirmacion && (
+              <p className="mensaje" role="status">
+                ¡Gracias, {confirmacion.nombre}! Recibimos tu solicitud <strong>#{confirmacion.numero}</strong> y te
+                responderemos con la cotización al correo o teléfono que nos dejaste.
               </p>
             )}
           </div>

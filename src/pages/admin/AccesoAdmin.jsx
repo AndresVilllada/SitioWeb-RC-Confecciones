@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAdmin } from "../../context/AdminContext";
 
 export default function AccesoAdmin() {
-  const { entrar, registrar } = useAdmin();
+  const { entrar, registrar, modo: modoDatos } = useAdmin();
   const [modo, setModo] = useState("entrar");   // "entrar" o "registro"
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -84,15 +84,17 @@ export default function AccesoAdmin() {
 
         {error && <p className="mensaje error" role="alert">{error}</p>}
 
-        <button type="submit" className="boton boton-solido" disabled={ocupado}>
+        <button type="submit" className="boton" disabled={ocupado}>
           {ocupado ? "Un momento…" : modo === "registro" ? "Crear cuenta" : "Entrar"}
         </button>
       </form>
 
-      <p className="aviso-prototipo">
-        <strong>Prototipo:</strong> las cuentas y los cambios se guardan solo en este navegador. Para que todos los
-        visitantes vean los cambios hace falta un servidor con base de datos (siguiente etapa del proyecto).
-      </p>
+      {modoDatos === "local" && (
+        <p className="aviso-prototipo">
+          <strong>Versión sin servidor:</strong> las cuentas y los cambios se guardan solo en este navegador. En la
+          página publicada (con servidor) los cambios quedan en la base de datos y los ven todos los visitantes.
+        </p>
+      )}
     </>
   );
 }
