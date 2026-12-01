@@ -16,4 +16,4 @@ binding = "DB"                      # así se llama la base dentro del código: 
 database_name = "rc-confecciones"
 migrations_dir = "migrations"       # cambios de tablas: ver migrations/ y docs/BACKEND.md
 # Id de la base real en Cloudflare (ya creada). En local este valor da igual.
-database_id = "fc3c5ab2-eb7c-461c-b3cf-ea848e383f57"
+database_id = "0e2210f6-03f3-4c5d-a537-02902ecde421"
