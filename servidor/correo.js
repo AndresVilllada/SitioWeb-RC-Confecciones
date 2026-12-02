@@ -84,14 +84,21 @@ export async function avisarCotizacion(env, id, c, fetchFn = fetch) {
     const cuerpo = { from: (env.CORREO_REMITENTE || "").trim() || REMITENTE_POR_DEFECTO, to: para, subject: asunto, text: texto, html };
     if (CORREO_SIMPLE.test(c.correo || "")) cuerpo.reply_to = c.correo;
 
+    // Clave de idempotencia = número + huella del contenido. Con solo el número, dos bases de datos distintas
+    // (o una base reiniciada) que usen la misma cuenta de Resend repiten "cotizacion-2" con otro contenido y
+    // Resend responde 409. Con la huella, un reintento IDÉNTICO sigue sin duplicarse y uno distinto sí pasa.
+    const cuerpoTexto = JSON.stringify(cuerpo);
+    const huella = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cuerpoTexto))))
+      .slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("");
+
     const r = await fetchFn(direccionApi(env), {
       method: "POST",
       headers: {
         Authorization: `Bearer ${clave}`,
         "Content-Type": "application/json",
-        "Idempotency-Key": `cotizacion-${id}`, // si se reintenta, Resend no lo manda dos veces
+        "Idempotency-Key": `cotizacion-${id}-${huella}`, // un reintento idéntico no se manda dos veces
       },
-      body: JSON.stringify(cuerpo),
+      body: cuerpoTexto,
       signal: AbortSignal.timeout(10_000),
     });
     if (!r.ok) {

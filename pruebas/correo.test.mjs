@@ -37,7 +37,7 @@ describe("Aviso de cotización por correo", () => {
     const { url, opciones, cuerpo } = f.llamadas[0];
     assert.equal(url, "https://api.resend.com/emails");
     assert.equal(opciones.headers.Authorization, "Bearer re_prueba");
-    assert.equal(opciones.headers["Idempotency-Key"], "cotizacion-7");
+    assert.match(opciones.headers["Idempotency-Key"], /^cotizacion-7-[0-9a-f]{16}$/);
     assert.deepEqual(cuerpo.to, ["dueno@rc.co", "otro@rc.co"]);
     assert.equal(cuerpo.reply_to, "maria@correo.com");
     assert.equal(cuerpo.from, "RC Confecciones <onboarding@resend.dev>");
